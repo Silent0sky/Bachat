@@ -34,7 +34,12 @@ flowchart LR
 erDiagram
     SOCIETY ||--o{ FLAT : contains
     SOCIETY ||--o{ MEMBERSHIP : manages
+    SOCIETY ||--o{ FAMILY_GROUP : contains
     USER ||--o{ MEMBERSHIP : joins
+    USER ||--o{ FAMILY_MEMBER : participates
+    FAMILY_GROUP ||--o{ FAMILY_MEMBER : has
+    FAMILY_GROUP ||--o{ FAMILY_ACTIVITY : records
+    FAMILY_GROUP ||--o| CART : shares
     USER ||--o{ ADDRESS : has
     USER ||--o{ CART : owns
     CART ||--o{ CART_ITEM : contains

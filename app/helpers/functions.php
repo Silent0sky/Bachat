@@ -218,7 +218,12 @@ function unit_label(string $unit): string
     return t('unit.' . $unit);
 }
 
-/** Render language switch dropdown */
+/**
+ * Language switcher markup (EN / HI / MR).
+ * NOTE: defined here (not inside a conditional block in a partial) so it is
+ * always available before nav.php line 1 renders — PHP does not hoist
+ * conditionally-declared functions, which previously caused a fatal error.
+ */
 function include_lang_switch(string $current): string
 {
     $langs = ['en' => 'English', 'hi' => 'हिन्दी', 'mr' => 'मराठी'];
@@ -229,4 +234,3 @@ function include_lang_switch(string $current): string
     $out .= '</select>';
     return $out;
 }
-

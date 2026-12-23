@@ -11,6 +11,7 @@ $estTotal = max(0.0, (float) $subtotal - (float) $discount + ($feeOn ? (float) $
   <p class="text-muted small mb-4"><?= e(t('shop.in_cart_note')) ?></p>
 
   <form method="post" action="<?= url('/checkout') ?>" id="checkoutForm">
+  <input type="hidden" name="order_token" value="<?= e(bin2hex(random_bytes(16))) ?>">
   <?= csrf_field() ?>
 
   <div class="row g-4">
@@ -164,18 +165,11 @@ $estTotal = max(0.0, (float) $subtotal - (float) $discount + ($feeOn ? (float) $
               <a class="btn btn-outline-danger btn-sm" href="<?= url('/checkout?coupon=remove') ?>"><?= e(t('checkout.coupon_remove')) ?></a>
             </div>
           <?php else: ?>
-            <div class="d-flex gap-2">
-              <input type="text" class="form-control form-control-sm" id="couponCodeInput" placeholder="<?= e(t('shop.coupon_code')) ?>" maxlength="30">
-              <button type="button" class="btn btn-soft btn-sm flex-shrink-0" onclick="applyCoupon()"><?= e(t('shop.coupon_apply')) ?></button>
-            </div>
-            <script>
-            function applyCoupon() {
-              var code = document.getElementById('couponCodeInput').value.trim();
-              if (code) {
-                location.href = '<?= url('/checkout') ?>?coupon=apply&code=' + encodeURIComponent(code);
-              }
-            }
-            </script>
+            <form method="get" action="<?= url('/checkout') ?>" class="d-flex gap-2">
+              <input type="hidden" name="coupon" value="apply">
+              <input type="text" class="form-control form-control-sm" name="code" placeholder="<?= e(t('shop.coupon_code')) ?>" maxlength="30" required>
+              <button type="submit" class="btn btn-soft btn-sm flex-shrink-0"><?= e(t('shop.coupon_apply')) ?></button>
+            </form>
           <?php endif; ?>
         </div>
       </div>

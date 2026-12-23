@@ -260,17 +260,11 @@
     });
   }
 
-  function runInit() {
+  document.addEventListener('DOMContentLoaded', function () {
     initIcons();
     initToasts();
     initCountUps();
     initReveal();
-  }
-
-  if (document.readyState === 'interactive' || document.readyState === 'complete') {
-    runInit();
-  } else {
-    document.addEventListener('DOMContentLoaded', runInit);
-  }
+  });
   window.bachInitIcons = initIcons;
 })();

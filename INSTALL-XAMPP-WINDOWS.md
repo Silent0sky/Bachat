@@ -26,7 +26,7 @@ everything below is download, copy-paste and click.
    ```
    C:\xampp\htdocs\bachat\index.php
    C:\xampp\htdocs\bachat\cron.php
-   C:\xampp\htdocs\bachat\database.sql
+   C:\xampp\htdocs\bachat\database\database.sql
    C:\xampp\htdocs\bachat\.htaccess          (hidden file — enable "Show hidden items" in Explorer)
    C:\xampp\htdocs\bachat\app\
    C:\xampp\htdocs\bachat\assets\
@@ -49,7 +49,7 @@ In the XAMPP Control Panel click **Start** next to **Apache** and next to
 2. Left sidebar → **New** → Database name: **`bachat`** → Collation:
    **`utf8mb4_general_ci`** → **Create**.
 3. Select the `bachat` database on the left → **Import** tab →
-   **Choose file** → pick **`database.sql`** from this folder → **Go**
+   **Choose file** → pick **`database/database.sql`** from this folder → **Go**
    (button at the bottom of the page).
 4. Wait for the green success banner — it creates ~70 tables **plus demo data**
    (2 societies, 39 products with bundled sample photos, variants, services,
@@ -121,12 +121,12 @@ the 3D trolley syncs with the same real cart. Admin flows: log in as
 | Item | Notes |
 |---|---|
 | Complete PHP 8.1+ source (`index.php`, `app/`, `cron.php`) | MVC, PDO prepared statements, CSRF, role + society isolation |
-| `database.sql` | Full schema + demo seed data (phpMyAdmin import) |
-| `assets/` | Theme CSS, app JS, the **3D store engine** (Three.js bundled locally in `assets/js/virtual-store-engine.js`) |
+| `database/database.sql` | Full schema + demo seed data (phpMyAdmin import) |
+| `assets/` | Theme CSS, app JS, the **3D store engine** (Three.js bundled locally in `assets/js/v3d/store-engine.js`) |
 | `uploads/products/` | Product + banner sample photos (PHP execution disabled via `uploads/.htaccess`) |
-| `.htaccess` | Routing, protection of `app/` and `database.sql`, security headers, gzip |
+| `.htaccess` | Routing, protection of `app/` and `database/database.sql`, security headers, gzip |
 | `app/config/config.example.php` | Configuration template |
-| `README.md` | Full feature list + InfinityFree / cPanel shared-hosting deployment guide |
+| `README.md` | Full feature list and deployment guide |
 | Libraries | No Composer packages. Bootstrap 5, Chart.js and Google Fonts load from CDN (internet needed for styling); the 3D engine is fully local |
 
 ## 9. Troubleshooting
@@ -137,7 +137,7 @@ the 3D trolley syncs with the same real cart. Admin flows: log in as
 | T2 | MySQL won't start / port 3306 busy | Stop the other MySQL/Skype instance, or change the port in `C:\xampp\mysql\bin\my.ini` |
 | T3 | DB connection error / "Access denied" | MySQL module not started, or the database name is not exactly `bachat` (§4 + §5 must match) |
 | T4 | Clean URLs show the XAMPP welcome page or 404 | `RewriteBase` sub-folder fix — see §6; instant fallback `index.php?r=/shop` |
-| T5 | phpMyAdmin import error | You must select the `bachat` database first (not just "Import" on the server root); upload `database.sql` |
+| T5 | phpMyAdmin import error | You must select the `bachat` database first (not just "Import" on the server root); upload `database/database.sql` |
 | T6 | Product images missing / upload fails | `uploads\` must be writable: right-click → Properties → untick Read-only (Apache runs as your user in XAMPP) |
 | T7 | Blank page / 500 | In `app/config/config.php` set `'env' => 'development'`, reload — the real error appears; it is almost always DB credentials |
 | T8 | Pages unstyled | Bootstrap/Chart.js load from CDN — connect to the internet once (browser caches afterwards) |
@@ -145,8 +145,8 @@ the 3D trolley syncs with the same real cart. Admin flows: log in as
 
 ## 10. Later: deploy to real hosting
 
-The same package runs on InfinityFree and any cPanel/PHP shared host —
-follow **README.md § 3** (create DB in panel, import `database.sql` via
+The same package runs on standard PHP/MySQL shared-hosting environments —
+follow **README.md § 3** (create DB in panel, import `database/database.sql` via
 phpMyAdmin, upload files, edit `app/config/config.php` with the hosting's
 DB credentials).
 

@@ -114,7 +114,7 @@ final class AuthController extends Controller
             $rules += [
                 'name'     => 'required|min:2|max:120',
                 'email'    => 'required|email|max:150',
-                'phone'    => 'required|min:6|max:20',
+                'phone'    => 'required|phone',
                 'password' => 'required|min:6|same:password_confirmation',
             ];
         }

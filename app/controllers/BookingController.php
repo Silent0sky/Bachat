@@ -50,7 +50,7 @@ final class BookingController extends Controller
         $errors = $this->validate([
             'slot_date'     => 'required|date',
             'slot_time'     => 'required',
-            'contact_phone' => 'required|min:6|max:20',
+            'contact_phone' => 'required|phone',
         ]);
         if ($errors) {
             flash('error', implode(' ', $errors));

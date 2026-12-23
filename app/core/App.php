@@ -17,6 +17,16 @@ final class App
 
         Session::start();
 
+        /* Security headers — .htaccess sets them on Apache; this guarantees
+         * them on any host (incl. PHP built-in server / CGI setups). */
+        if (!headers_sent()) {
+            header('X-Content-Type-Options: nosniff');
+            header('X-Frame-Options: SAMEORIGIN');
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+            header('X-XSS-Protection: 0');
+            header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        }
+
         set_exception_handler(static function (\Throwable $e) use ($env): void {
             if ($env === 'development') {
                 http_response_code(500);

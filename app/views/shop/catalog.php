@@ -1,17 +1,7 @@
 <?php
 /**
- * Shop catalogue — used by /shop and /shop/category/{id}.
- *
- * @var array $products
- * @var int $total
- * @var int $page
- * @var int $pages
- * @var string $q
- * @var string $sort
- * @var int $catId
- * @var ?array $cat
- * @var array $children
- * @var array $categories
+ * Shop catalogue (Agent A) — used by /shop and /shop/category/{id}.
+ * Vars: $products, $total, $page, $pages, $q, $sort, $catId, $cat, $children, $categories.
  */
 $catName = static function (array $c): string {
     $l = lang();
@@ -53,6 +43,9 @@ $link = static function (array $over = []) use ($q, $sort, $catId): string {
 
 <!-- Category chips -->
 <div class="d-flex flex-wrap gap-2 mb-2">
+  <a href="<?= e(url('/shop/3d')) ?>" class="chip" style="background:#F7C845;border-color:transparent;color:#14532D;font-weight:800;">
+    <i data-lucide="box" style="width:14px;height:14px;"></i><?= e(t('v3d.entry')) ?>
+  </a>
   <a href="<?= e($link(['catId' => 0])) ?>" class="chip <?= $catId === 0 ? 'chip-active' : '' ?>">
     <i data-lucide="layout-grid" style="width:14px;height:14px;"></i><?= e(t('common.all')) ?>
   </a>
@@ -85,30 +78,26 @@ $link = static function (array $over = []) use ($q, $sort, $catId): string {
   <div class="row g-3 g-md-4">
     <?php foreach ($products as $p): ?>
     <div class="col-6 col-md-4 col-lg-3">
-      <div class="b-card b-card-hover product-card h-100 p-2 fade-up">
-        <span class="product-badge-saving"><i data-lucide="sparkles" style="width:10px;height:10px;"></i> Wholesale</span>
-        <a href="<?= url('/shop/product/' . (int) $p['id']) ?>" class="text-decoration-none">
+      <a href="<?= url('/shop/product/' . (int) $p['id']) ?>" class="text-decoration-none">
+        <div class="b-card b-card-hover product-card h-100 p-2 fade-up">
           <?php if (!empty($p['image'])): ?>
             <img src="<?= e(upload_url($p['image'])) ?>" alt="<?= e(product_name($p)) ?>" class="product-img" loading="lazy">
           <?php else: ?>
             <div class="product-img d-flex align-items-center justify-content-center"
-                 style="background:#FAF7FE;">
-              <i data-lucide="package" style="width:48px;height:48px;color:#7C3AED;opacity:.4;"></i>
+                 style="background:linear-gradient(135deg,#EAF6EF,#FDF6E7);">
+              <i data-lucide="package" style="width:42px;height:42px;color:#9BC4AC;"></i>
             </div>
           <?php endif; ?>
-          <div class="product-name"><?= e(product_name($p)) ?></div>
-          <div class="small text-muted mb-1"><?= (int) $p['variant_count'] ?> <?= (int) $p['variant_count'] === 1 ? 'pack option' : 'pack options' ?></div>
-        </a>
-        <div class="d-flex align-items-center justify-content-between mt-auto pt-2 border-top">
-          <div>
-            <div class="small text-muted" style="font-size:11px;"><?= e(t('shop.from')) ?></div>
-            <div class="price"><?= e(money($p['min_price'])) ?></div>
+          <div class="product-name mt-2"><?= e(product_name($p)) ?></div>
+          <div class="d-flex align-items-center justify-content-between mt-1 flex-wrap gap-1">
+            <span class="price">
+              <span class="text-muted small fw-normal"><?= e(t('shop.from')) ?></span>
+              <?= e(money($p['min_price'])) ?>
+            </span>
+            <span class="b-badge-grey"><?= e(t('shop.packs', ['n' => (int) $p['variant_count']])) ?></span>
           </div>
-          <a href="<?= url('/shop/product/' . (int) $p['id']) ?>" class="btn btn-blinkit-add">
-            <i data-lucide="plus" style="width:13px;height:13px;"></i> ADD
-          </a>
         </div>
-      </div>
+      </a>
     </div>
     <?php endforeach; ?>
   </div>
@@ -126,6 +115,6 @@ $link = static function (array $over = []) use ($q, $sort, $catId): string {
   <?php endif; ?>
 
   <p class="small text-muted text-center mt-4 mb-0">
-    <i data-lucide="shield-check" style="width:14px;height:14px;vertical-align:-2px;color:#28A66A;"></i> Verified cooperative wholesale rates curated for your society
+    <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px;"></i> <?= e(t('app.sample_prices')) ?>
   </p>
 <?php endif; ?>

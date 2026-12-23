@@ -13,7 +13,6 @@ $stepLabels = [
     'out_for_delivery' => 'delivery.status_ofd',
     'delivered'        => null, // rendered as ucfirst fallback
 ];
-$stats = $stats ?? ['active' => 0, 'delivered' => 0, 'failed' => 0];
 ?>
 <div class="container-fluid px-3 px-md-4 py-4">
   <div class="mb-4">
@@ -24,31 +23,25 @@ $stats = $stats ?? ['active' => 0, 'delivered' => 0, 'failed' => 0];
   <!-- ============ Stats ============ -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-4">
-      <a class="text-decoration-none d-block h-100" href="<?= url('/delivery/dashboard') ?>">
-        <div class="b-card stat-card h-100">
-          <div class="stat-value"><?= (int) $stats['active'] ?></div>
-          <div class="stat-label"><?= e(t('delivery.stat_active')) ?></div>
-          <div class="stat-icon bg-brand-soft"><i data-lucide="bike"></i></div>
-        </div>
-      </a>
+      <div class="b-card stat-card">
+        <div class="stat-value"><?= (int) $stats['active'] ?></div>
+        <div class="stat-label"><?= e(t('delivery.stat_active')) ?></div>
+        <div class="stat-icon bg-brand-soft"><i data-lucide="bike"></i></div>
+      </div>
     </div>
     <div class="col-6 col-md-4">
-      <a class="text-decoration-none d-block h-100" href="<?= url('/delivery/history?status=delivered') ?>">
-        <div class="b-card stat-card h-100">
-          <div class="stat-value"><?= (int) $stats['delivered'] ?></div>
-          <div class="stat-label"><?= e(t('delivery.stat_delivered')) ?></div>
-          <div class="stat-icon bg-brand-soft"><i data-lucide="check-circle-2"></i></div>
-        </div>
-      </a>
+      <div class="b-card stat-card">
+        <div class="stat-value"><?= (int) $stats['delivered'] ?></div>
+        <div class="stat-label"><?= e(t('delivery.stat_delivered')) ?></div>
+        <div class="stat-icon bg-brand-soft"><i data-lucide="check-circle-2"></i></div>
+      </div>
     </div>
     <div class="col-6 col-md-4">
-      <a class="text-decoration-none d-block h-100" href="<?= url('/delivery/history?status=failed') ?>">
-        <div class="b-card stat-card h-100">
-          <div class="stat-value"><?= (int) $stats['failed'] ?></div>
-          <div class="stat-label"><?= e(t('delivery.stat_failed')) ?></div>
-          <div class="stat-icon b-icon-tile-amber"><i data-lucide="alert-triangle"></i></div>
-        </div>
-      </a>
+      <div class="b-card stat-card">
+        <div class="stat-value"><?= (int) $stats['failed'] ?></div>
+        <div class="stat-label"><?= e(t('delivery.stat_failed')) ?></div>
+        <div class="stat-icon b-icon-tile-amber"><i data-lucide="alert-triangle"></i></div>
+      </div>
     </div>
   </div>
 

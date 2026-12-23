@@ -1,18 +1,24 @@
 <?php
 /** Resident sticky bottom navigation (mobile-first). Vars: $active, cartCount passed as $cartCount */
+use App\Services\CartService;
 $active    = $active ?? '';
 $cartCount = isset($cartCount) ? (int) $cartCount : 0;
 try {
     if (!isset($cartCount) || $cartCount === 0) {
         $u = auth_user();
         if ($u) {
-            $cartCount = (int) \App\Core\Database::scalar(
-                'SELECT COALESCE(SUM(ci.qty),0) FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ?',
-                [$u['id']]
-            );
+            $activeCart = CartService::activeCart((int) $u['id'], auth_society_id());
+            if (!empty($activeCart['id'])) {
+                $cartCount = (int) \App\Core\Database::scalar(
+                    'SELECT COALESCE(SUM(ci.qty),0) FROM cart_items ci WHERE ci.cart_id = ?',
+                    [(int) $activeCart['id']]
+                );
+            }
         }
     }
 } catch (\Throwable $e) { $cartCount = 0; }
+$inFamilyMode = false;
+try { $inFamilyMode = \App\Services\CartService::activeFamilyGroup() !== null; } catch (\Throwable $e) {}
 ?>
 <nav class="b-bottomnav" aria-label="Primary mobile navigation">
   <a href="<?= url('/dashboard') ?>" class="bn-item <?= $active === 'dashboard' ? 'active' : '' ?>">
@@ -25,6 +31,7 @@ try {
     <span class="bn-cart-wrap">
       <i data-lucide="shopping-cart"></i>
       <span class="badge b-badge-dot" id="cartBadge" <?= $cartCount ? '' : 'hidden' ?>><?= $cartCount ?></span>
+      <?php if ($inFamilyMode): ?><span class="badge b-badge-green" style="position:absolute;top:-7px;left:-10px;font-size:9px;" title="<?= e(t('family.shared_cart')) ?>">F</span><?php endif; ?>
     </span>
     <span><?= e(t('nav.cart')) ?></span>
   </a>

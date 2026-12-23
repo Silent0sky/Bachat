@@ -315,7 +315,7 @@ final class SocietyAdminController extends Controller
             'name'        => 'required|max:120',
             'email'       => 'required|email|max:150',
             'password'    => 'required|min:6',
-            'phone'       => 'max:20',
+            'phone'       => 'phone',
             'member_role' => 'in:owner,tenant',
         ]);
         $email = strtolower((string) $this->post('email'));
@@ -449,15 +449,10 @@ final class SocietyAdminController extends Controller
     public function orders(): void
     {
         $sid    = $this->sid();
-        $view   = (string) $this->query('view', 'orders');
-        if (!in_array($view, ['orders', 'combined'], true)) {
-            $view = 'orders';
-        }
         $status = (string) $this->query('status', '');
         $type   = (string) $this->query('type', '');
         $q      = (string) $this->query('q', '');
 
-        // 1. Regular individual orders list
         $sql = 'SELECT o.*, u.name user_name,
                     (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) item_count
                 FROM orders o JOIN users u ON u.id = o.user_id
@@ -479,116 +474,13 @@ final class SocietyAdminController extends Controller
         $sql .= ' ORDER BY o.id DESC LIMIT 100';
         $rows = Database::fetchAll($sql, $par);
 
-        // 2. Combined Products aggregation across all customer orders
-        $combSql = "
-            SELECT 
-                COALESCE(oi.variant_id, 0) AS variant_id,
-                oi.product_name,
-                oi.brand_name,
-                oi.pack_size,
-                oi.unit,
-                oi.unit_price,
-                SUM(oi.qty) AS total_qty,
-                SUM(oi.line_total) AS total_amount,
-                COUNT(DISTINCT o.id) AS order_count,
-                COUNT(DISTINCT o.user_id) AS customer_count,
-                pv.sku,
-                p.image AS product_img,
-                c.name_en AS category_name
-            FROM order_items oi
-            JOIN orders o ON o.id = oi.order_id
-            LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-            LEFT JOIN products p ON p.id = pv.product_id
-            LEFT JOIN categories c ON c.id = p.category_id
-            WHERE o.society_id = ?
-        ";
-        $combPar = [$sid];
-
-        if (in_array($status, ['pending', 'confirmed', 'packed', 'ready', 'out_for_delivery', 'delivered', 'cancelled', 'failed'], true)) {
-            $combSql .= ' AND o.status = ?';
-            $combPar[] = $status;
-        } else {
-            // Default: include active orders, exclude cancelled/failed
-            $combSql .= " AND o.status NOT IN ('cancelled', 'failed')";
-        }
-
-        if (in_array($type, ['regular', 'campaign', 'repeat'], true)) {
-            $combSql .= ' AND o.type = ?';
-            $combPar[] = $type;
-        }
-
-        if ($q !== '') {
-            $combSql .= ' AND (oi.product_name LIKE ? OR oi.brand_name LIKE ?)';
-            $like = "%$q%";
-            array_push($combPar, $like, $like);
-        }
-
-        $combSql .= ' GROUP BY COALESCE(oi.variant_id, 0), oi.product_name, oi.brand_name, oi.pack_size, oi.unit, oi.unit_price, pv.sku, p.image, c.name_en ORDER BY total_qty DESC';
-        $combinedProducts = Database::fetchAll($combSql, $combPar);
-
-        // 3. Customer breakdown per product (who ordered how much)
-        $cbSql = "
-            SELECT 
-                COALESCE(oi.variant_id, 0) AS variant_id,
-                oi.product_name,
-                o.id AS order_id,
-                o.order_no,
-                o.status AS order_status,
-                o.fulfilment,
-                u.id AS user_id,
-                u.name AS customer_name,
-                u.phone AS customer_phone,
-                u.email AS customer_email,
-                CONCAT(COALESCE(f.block, ''), ' ', COALESCE(f.flat_number, '')) AS flat_label,
-                oi.qty,
-                oi.line_total
-            FROM order_items oi
-            JOIN orders o ON o.id = oi.order_id
-            JOIN users u ON u.id = o.user_id
-            LEFT JOIN (
-                SELECT user_id, MAX(flat_id) AS flat_id 
-                FROM memberships 
-                WHERE society_id = ? AND status = 'active' 
-                GROUP BY user_id
-            ) m ON m.user_id = u.id
-            LEFT JOIN flats f ON f.id = m.flat_id
-            WHERE o.society_id = ?
-        ";
-        $cbPar = [$sid, $sid];
-        if (in_array($status, ['pending', 'confirmed', 'packed', 'ready', 'out_for_delivery', 'delivered', 'cancelled', 'failed'], true)) {
-            $cbSql .= ' AND o.status = ?';
-            $cbPar[] = $status;
-        } else {
-            $cbSql .= " AND o.status NOT IN ('cancelled', 'failed')";
-        }
-        $cbSql .= ' ORDER BY oi.id ASC';
-        $rawBreakdowns = Database::fetchAll($cbSql, $cbPar);
-
-        $breakdownByProduct = [];
-        foreach ($rawBreakdowns as $cb) {
-            $key = ((int) $cb['variant_id']) . '_' . trim($cb['product_name']);
-            $breakdownByProduct[$key][] = $cb;
-        }
-
-        // Summary KPIs for Combined view
-        $kpis = [
-            'total_products'   => count($combinedProducts),
-            'total_units'      => (float) array_sum(array_column($combinedProducts, 'total_qty')),
-            'total_amount'     => (float) array_sum(array_column($combinedProducts, 'total_amount')),
-            'total_customers'  => count(array_unique(array_column($rawBreakdowns, 'user_id'))),
-        ];
-
         $this->view('admin/orders', [
-            'active'             => $view === 'combined' ? 'admin-combined-orders' : 'admin-orders',
-            'pageTitle'          => $view === 'combined' ? 'Combined Customer Products' : 'Orders',
-            'view'               => $view,
-            'rows'               => $rows,
-            'combinedProducts'   => $combinedProducts,
-            'breakdownByProduct' => $breakdownByProduct,
-            'kpis'               => $kpis,
-            'fStatus'            => $status,
-            'fType'              => $type,
-            'fQ'                 => $q,
+            'active'    => 'admin-orders',
+            'pageTitle' => 'Orders',
+            'rows'      => $rows,
+            'fStatus'   => $status,
+            'fType'     => $type,
+            'fQ'        => $q,
         ]);
     }
 
@@ -1202,7 +1094,7 @@ final class SocietyAdminController extends Controller
             'default_language' => 'in:en,hi,mr',
             'landing_text'     => 'max:400',
             'contact_email'    => 'email',
-            'contact_phone'    => 'max:20',
+            'contact_phone'    => 'phone',
             'upi_id'           => 'max:80',
             'delivery_charge'  => 'numeric',
             'payment_verifier' => 'in:society_admin,super_admin',

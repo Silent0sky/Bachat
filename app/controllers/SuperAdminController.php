@@ -8,9 +8,8 @@ use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
-use App\Core\Session;
+use App\Core\Features;
 use App\Core\Upload;
-use App\Services\BulkGroceryService;
 use App\Services\Notify;
 use PDOException;
 use RuntimeException;
@@ -273,7 +272,7 @@ final class SuperAdminController extends Controller
             'subscription_amount' => 'numeric',
             'landing_text'     => 'max:400',
             'contact_email'    => 'email',
-            'contact_phone'    => 'max:20',
+            'contact_phone'    => 'phone',
         ]);
 
         $color = (string) $this->post('primary_color', '#28A66A');
@@ -445,7 +444,7 @@ final class SuperAdminController extends Controller
                 'status'   => 'in:active,pending,suspended',
                 'language' => 'in:en,hi,mr',
                 'password' => 'required|min:6',
-                'phone'    => 'max:20',
+                'phone'    => 'phone',
             ]);
             $email = strtolower((string) $this->post('email'));
             if ($errors === [] && Database::fetch('SELECT id FROM users WHERE email = ? LIMIT 1', [$email])) {
@@ -486,7 +485,7 @@ final class SuperAdminController extends Controller
                 'name'     => 'required|max:120',
                 'status'   => 'in:active,pending,suspended',
                 'language' => 'in:en,hi,mr',
-                'phone'    => 'max:20',
+                'phone'    => 'phone',
             ]);
             $target = Database::fetch('SELECT id, role FROM users WHERE id = ?', [$id]);
             if ($errors === [] && !$target) {
@@ -568,7 +567,7 @@ final class SuperAdminController extends Controller
     public function catalog(): void
     {
         $tab = (string) $this->query('tab', 'categories');
-        if (!in_array($tab, ['categories', 'brands', 'products', 'variants', 'prices', 'bulk'], true)) {
+        if (!in_array($tab, ['categories', 'brands', 'products', 'variants', 'prices'], true)) {
             $tab = 'categories';
         }
 
@@ -621,14 +620,6 @@ final class SuperAdminController extends Controller
             $data['brands']   = Database::fetchAll('SELECT id, name FROM brands ORDER BY name ASC');
             $editId = $this->intOrNull($this->query('edit'));
             $data['editVariant'] = $editId ? Database::fetch('SELECT * FROM product_variants WHERE id = ?', [$editId]) : null;
-        } elseif ($tab === 'bulk') {
-            $data['societies']       = Database::fetchAll('SELECT id, name, code FROM societies ORDER BY name ASC');
-            $data['totalProducts']   = (int) Database::scalar('SELECT COUNT(*) FROM products');
-            $data['totalVariants']   = (int) Database::scalar('SELECT COUNT(*) FROM product_variants');
-            $data['totalCategories'] = (int) Database::scalar('SELECT COUNT(*) FROM categories');
-            $data['totalBrands']     = (int) Database::scalar('SELECT COUNT(*) FROM brands');
-            $data['uploadStats']     = Session::get('bulk_upload_stats');
-            Session::forget('bulk_upload_stats');
         } else { // prices
             $data['societies'] = Database::fetchAll('SELECT id, name FROM societies ORDER BY name ASC');
             $data['variants']  = Database::fetchAll(
@@ -650,36 +641,6 @@ final class SuperAdminController extends Controller
         }
 
         $this->view('super/catalog', $data);
-    }
-
-    public function catalogTemplate(): void
-    {
-        BulkGroceryService::downloadSampleTemplate();
-    }
-
-    public function bulkUploadGroceries(): void
-    {
-        if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
-            flash('error', 'Please select a valid CSV file to upload.');
-            $this->redirect('/super/catalog?tab=bulk');
-        }
-
-        $file = (string) $_FILES['csv_file']['tmp_name'];
-        $societyId = $this->intOrNull($this->post('society_id'));
-        $updateExisting = (bool) $this->post('update_existing', 1);
-
-        $stats = BulkGroceryService::processUpload($file, $societyId, $updateExisting);
-        Session::set('bulk_upload_stats', $stats);
-
-        if ($stats['total_rows'] > 0 && empty($stats['errors'])) {
-            flash('success', "Bulk grocery upload completed! Added {$stats['products_created']} products, created {$stats['variants_created']} pack sizes, updated {$stats['products_updated']} products.");
-        } elseif ($stats['total_rows'] > 0) {
-            flash('info', "Bulk grocery upload completed with warnings: {$stats['products_created']} products created, {$stats['variants_created']} pack sizes created. " . count($stats['errors']) . " row(s) had errors.");
-        } else {
-            flash('error', 'No grocery rows could be processed. Please check the CSV column format.');
-        }
-
-        $this->redirect('/super/catalog?tab=bulk');
     }
 
     public function saveCategory(): void
@@ -1052,7 +1013,7 @@ final class SuperAdminController extends Controller
     {
         $id     = $this->intOrNull($this->post('id'));
         if ($id !== null) {
-            $errors = $this->validate(['name' => 'required|max:120', 'phone' => 'max:20', 'status' => 'in:active,pending,suspended']);
+            $errors = $this->validate(['name' => 'required|max:120', 'phone' => 'phone', 'status' => 'in:active,pending,suspended']);
             if ($errors !== []) {
                 $this->keepOld();
                 $this->flashErrors($errors);
@@ -1071,7 +1032,7 @@ final class SuperAdminController extends Controller
             'name'     => 'required|max:120',
             'email'    => 'required|email|max:150',
             'password' => 'required|min:6',
-            'phone'    => 'max:20',
+            'phone'    => 'phone',
             'status'   => 'in:active,pending',
         ]);
         $email = strtolower((string) $this->post('email'));
@@ -1779,5 +1740,33 @@ final class SuperAdminController extends Controller
             flash('success', 'Settings saved (' . count($changed) . ' key(s) updated).');
         }
         $this->redirect('/super/settings');
+    }
+
+    /* ================================================================
+       FEATURE MANAGEMENT — central ON/OFF for optional capabilities.
+       Toggling hides UI AND blocks backend endpoints (Router guard);
+       data is preserved, so re-enabling restores everything.
+       ================================================================ */
+    public function features(): void
+    {
+        $this->view('super/features', [
+            'active'    => 'super-features',
+            'pageTitle' => 'Feature Management',
+            'catalog'   => Features::catalog(),
+            'state'     => Features::all(),
+        ]);
+    }
+
+    public function toggleFeature(string $key): void
+    {
+        $on = $this->post('enabled') === '1' || $this->post('enabled') === 'on' || $this->post('enabled') === 'true';
+        $new = Features::set((string) $key, $on, (int) Auth::id());
+        if ($new === null) {
+            flash('error', 'Unknown feature.');
+            $this->redirect('/super/features');
+        }
+        Audit::log('feature.toggled', 'feature_flag', null, ['flag' => $key, 'enabled' => $new ? 1 : 0]);
+        flash('success', ($new ? 'Enabled' : 'Disabled') . ': ' . Features::label((string) $key));
+        $this->redirect('/super/features');
     }
 }

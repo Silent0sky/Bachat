@@ -1,0 +1,4 @@
+# Protect the schema dump (contains password hashes) — migrate.php stays reachable.
+<FilesMatch "\.(sql|sql\.gz|sql\.zip)$">
+    Require all denied
+</FilesMatch>

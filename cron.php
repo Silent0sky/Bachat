@@ -2,9 +2,9 @@
 /**
  * Bachat scheduled tasks (cron entry point).
  *
- * InfinityFree does not offer server-side cron. Use a free external cron such as
- * cron-job.org to GET:  https://your-site/cron.php?key=YOUR_CRON_SECRET
- * (set app.cron_secret in app/config/config.php). Recommended: every 15 minutes.
+ * Use a server or hosting scheduler to GET:
+ * https://your-site/cron.php?key=YOUR_CRON_SECRET
+ * Set app.cron_secret in app/config/config.php. Recommended: every 15 minutes.
  */
 
 declare(strict_types=1);

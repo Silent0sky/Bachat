@@ -3,12 +3,7 @@
  * Society admin — campaign detail with lifecycle actions.
  * Vars: $camp, $items, $interests, $interestQty (interest_id => rows), $quotations
  */
-$camp        = $camp ?? [];
-$items       = $items ?? [];
-$interests   = $interests ?? [];
-$interestQty = $interestQty ?? [];
-$quotations  = $quotations ?? [];
-$live        = in_array($camp['status'] ?? '', ['active', 'extended'], true);
+$live    = in_array($camp['status'], ['active', 'extended'], true);
 $selQ    = null;
 foreach ($quotations as $q) { if ($q['status'] === 'selected') { $selQ = $q; break; } }
 $allPriced = $items !== [] && !in_array(null, array_map(static fn ($i) => $i['confirmed_price'], $items), true);
@@ -54,7 +49,7 @@ foreach ($items as $it) {
     <div class="col-6 col-md-3"><span class="text-muted d-block"><?= e(t('proc.delivery_cost')) ?></span><strong><?= money($camp['delivery_cost']) ?></strong></div>
     <div class="col-6 col-md-3"><span class="text-muted d-block"><?= e(t('proc.tax_percent')) ?></span><strong><?= e(qty($camp['tax_percent'])) ?>%</strong></div>
     <div class="col-6 col-md-3"><span class="text-muted d-block"><?= e(t('proc.lead_time_days')) ?></span><strong><?= (int) $camp['lead_time_days'] ?></strong></div>
-    <div class="col-6 col-md-3"><span class="text-muted d-block"><?= e(t('proc.created_by')) ?></span><strong><?= e(auth_user()['name'] ?? '—') ?></strong></div>
+    <div class="col-6 col-md-3"><span class="text-muted d-block"><?= e(t('proc.created_by')) ?></span><strong><?= e(Auth::user()['name'] ?? '—') ?></strong></div>
   </div>
 </div>
 

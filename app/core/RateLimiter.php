@@ -8,21 +8,16 @@ final class RateLimiter
 {
     public static function tooManyAttempts(string $email, string $ip, ?int $max = null, ?int $minutes = null): bool
     {
-        // Toggleable via config. Defaults to false for development/testing ease
-        if (!config('security.rate_limit_enabled', false)) {
-            return false;
-        }
-
-        $max = $max ?? (int) config('security.max_login_tries', 10);
+        $max     = $max     ?? (int) config('security.max_login_tries', 5);
         $minutes = $minutes ?? (int) config('security.lock_minutes', 15);
+        $since   = date('Y-m-d H:i:s', time() - $minutes * 60);
 
-        $row = Database::fetch(
-            'SELECT COUNT(*) AS c FROM login_attempts 
-             WHERE (email = ? OR ip = ?) AND created_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE)',
-            [$email, $ip, $minutes]
+        $count = (int) Database::scalar(
+            'SELECT COUNT(*) FROM login_attempts
+             WHERE created_at > ? AND success = 0 AND (email = ? OR ip = ?)',
+            [$since, $email, $ip]
         );
-
-        return ((int) ($row['c'] ?? 0)) >= $max;
+        return $count >= $max;
     }
 
     public static function hit(string $email, string $ip): void

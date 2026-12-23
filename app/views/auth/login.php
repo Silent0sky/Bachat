@@ -1,6 +1,7 @@
 <?php
 /**
- * Login page. Public.
+ * Login page (Agent A). Public.
+ * Vars: none extra. Demo credentials box lists seeded accounts.
  */
 ?>
 <div class="row justify-content-center py-4">
@@ -31,6 +32,19 @@
       <div class="text-center mt-3 small">
         <?= e(t('auth.no_account')) ?>
         <a href="<?= url('/join') ?>" class="fw-semibold text-brand text-decoration-none"><?= e(t('nav.join')) ?></a>
+      </div>
+    </div>
+
+    <div class="b-note mt-3 fade-up d1">
+      <i data-lucide="key-round"></i>
+      <div class="w-100">
+        <strong><?= e(t('auth.demo_accounts')) ?></strong>
+        <div class="small mt-1 lh-lg" style="font-family:ui-monospace,monospace;">
+          <div><?= e(t('auth.demo_resident')) ?>: priya@example.com / Resident@2025</div>
+          <div><?= e(t('auth.demo_admin')) ?>: admin.gm@greenmeadow.test / SocietyAdmin@2025</div>
+          <div><?= e(t('auth.demo_super')) ?>: super@bachat.test / SuperAdmin@2025</div>
+        </div>
+        <span class="small opacity-75"><?= e(t('auth.demo_note')) ?></span>
       </div>
     </div>
   </div>

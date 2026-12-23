@@ -1,44 +1,29 @@
-# Configuration & Local Environment Secrets
+# ---------- secrets & environment ----------
 app/config/config.php
-.env
+*.env
 .env.*
 
-# Local Tooling & IDE Artifacts
-.claude/
-.gemini/
+# ---------- runtime artifacts ----------
+*.log
+error_log
+*.bak
+*.orig
+*~
+.DS_Store
+Thumbs.db
+
+# ---------- uploads (user content) ----------
+uploads/*
+!uploads/products/
+uploads/products/*
+!uploads/products/_fallback.svg
+!uploads/.htaccess
+
+# ---------- versioning leftovers ----------
+.git/
+.gitattributes
+
+# ---------- OS/editor ----------
 .idea/
 .vscode/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-*~
-
-# Operating System Files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-desktop.ini
-
-# User Uploaded Payment Proofs & Dynamic Files
-uploads/payments/*
-!uploads/payments/.gitkeep
-uploads/notices/*
-!uploads/notices/.gitkeep
-uploads/avatars/*
-!uploads/avatars/.gitkeep
-
-# Temporary / Scratch scripts & logs
-*.log
-scratch/
-debug_*.php
-test_*.php
-
-# Dependencies (if added in future)
-vendor/
-node_modules/
+nbproject/

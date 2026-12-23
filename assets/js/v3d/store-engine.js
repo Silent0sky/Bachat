@@ -485,10 +485,10 @@
     function dimsFor(kind, pack) {
       const big = /kg|l\b|pack/.test(pack || '');
       switch (kind) {
-        case 'bottle': return { w: 0.14, h: big ? 0.36 : 0.27 };
-        case 'carton': return { w: big ? 0.22 : 0.17, h: big ? 0.30 : 0.22, d: big ? 0.14 : 0.10 };
-        case 'cartonSmall': return { w: 0.13, h: 0.19, d: 0.09 };
-        default: return { w: 0.17, h: 0.24, d: 0.11 };
+        case 'bottle': return { w: 0.18, h: big ? 0.44 : 0.34, d: 0.18 };
+        case 'carton': return { w: big ? 0.28 : 0.22, h: big ? 0.38 : 0.30, d: big ? 0.18 : 0.14 };
+        case 'cartonSmall': return { w: 0.18, h: 0.26, d: 0.12 };
+        default: return { w: 0.22, h: 0.32, d: 0.14 };
       }
     }
 
@@ -620,6 +620,65 @@
       im.computeBoundingSphere();
       scene.add(im, labels);
       aimables.push(im, labels);
+      // Add a few real mesh facings in front of every instanced shelf segment.
+      // These remain visible even on devices with aggressive instancing/culling.
+      for (let i = 0; i < spots.length; i += 2) {
+        const s = spots[i];
+        const visibleBody = new THREE.Mesh(bodyGeo, res.matBody);
+        visibleBody.scale.set(dims.w * 1.12, dims.h * 1.12, (isBottle ? dims.w : dims.d) * 1.12);
+        visibleBody.position.set(s.x, s.y, s.z);
+        visibleBody.rotation.y = s.ry || 0;
+        visibleBody.castShadow = true;
+        visibleBody.userData = { productId: p.id };
+        scene.add(visibleBody);
+        aimables.push(visibleBody);
+
+        const visibleLabel = new THREE.Mesh(labelGeo, res.matLabel);
+        visibleLabel.position.set(
+          s.x - Math.sin(s.ry || 0) * ((isBottle ? dims.w : dims.d) * 1.12 / 2 + 0.008),
+          s.y,
+          s.z - Math.cos(s.ry || 0) * ((isBottle ? dims.w : dims.d) * 1.12 / 2 + 0.008)
+        );
+        visibleLabel.rotation.y = (s.ry || 0) + Math.PI;
+        visibleLabel.scale.set(dims.w * 1.06, dims.h * 0.88, 1);
+        visibleLabel.userData = { productId: p.id };
+        scene.add(visibleLabel);
+        aimables.push(visibleLabel);
+
+        const labelCanvas = document.createElement('canvas');
+        labelCanvas.width = 384;
+        labelCanvas.height = 192;
+        const ctx = labelCanvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, labelCanvas.width, labelCanvas.height);
+          ctx.strokeStyle = '#1e8a44';
+          ctx.lineWidth = 10;
+          ctx.strokeRect(5, 5, labelCanvas.width - 10, labelCanvas.height - 10);
+          ctx.fillStyle = '#14532d';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '700 44px Arial';
+          const name = (p.name || 'Product').slice(0, 18);
+          ctx.fillText(name, labelCanvas.width / 2, 68);
+          ctx.font = '800 48px Arial';
+          ctx.fillStyle = '#166534';
+          ctx.fillText('Rs ' + Number(p.price || 0).toFixed(0), labelCanvas.width / 2, 132);
+        }
+        const spriteTexture = track(new THREE.CanvasTexture(labelCanvas));
+        spriteTexture.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: spriteTexture, transparent: false })));
+        const frontOffset = (isBottle ? dims.w : dims.d) * 1.12 / 2 + 0.16;
+        sprite.position.set(
+          s.x - Math.sin(s.ry || 0) * frontOffset,
+          s.y + 0.05,
+          s.z - Math.cos(s.ry || 0) * frontOffset
+        );
+        sprite.scale.set(0.58, 0.29, 1);
+        sprite.userData = { productId: p.id };
+        scene.add(sprite);
+        aimables.push(sprite);
+      }
       productAnchors.set(p.id, new THREE.Vector3(spots[0].x, spots[0].y, spots[0].z));
       return spots.length;
     }

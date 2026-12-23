@@ -33,13 +33,14 @@ $features = [
   .v3d-title span { display: block; font-size: 11px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .v3d-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #v3d-family-badge { display: inline-flex; align-items: center; height: 42px; padding: 0 14px; border-radius: 999px; background: #ecfdf3; color: #14532d; font-weight: 800; font-size: 12.5px; border: 1.5px solid #1E8A44; }
+  #v3d-family-btn { display: inline-flex; align-items: center; height: 42px; padding: 0 14px; border: 0; border-radius: 999px; background: #ecfdf3; color: #14532d; font-weight: 850; font-size: 12.5px; box-shadow: 0 6px 18px rgba(0,0,0,.18); cursor: pointer; }
   .v3d-cartbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border: 0; border-radius: 999px; background: #F7C845; color: #14532d; font-weight: 900; font-size: 14px; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; }
   .v3d-cartbtn:hover { filter: brightness(1.05); color: #14532d; }
   #v3d-cart-count { background: #1E8A44; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; font-size: 11px; padding: 0 5px; }
   #v3d-cart-count.v3d-pop { animation: v3d-pop .3s ease-out; }
   @keyframes v3d-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
   #v3d-cart-total { font-size: 12px; font-weight: 800; }
-  .v3d-hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10; margin: 0; max-width: 92%; text-align: center; font-size: 12px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 6px 16px; border-radius: 999px; backdrop-filter: blur(4px); transition: opacity .25s; }
+  .v3d-hint { display: none; }
   /* crosshair + aim */
   #v3d-crosshair { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); z-index: 10; pointer-events: none; }
   #v3d-crosshair::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 999px; background: rgba(255,255,255,.95); box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
@@ -64,15 +65,17 @@ $features = [
   .v3d-sr-name { flex: 1; font-size: 13px; font-weight: 700; color: #1a2b20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .v3d-sr-price { font-size: 12.5px; font-weight: 800; color: #166534; }
   .v3d-sr-none { padding: 12px; font-size: 12.5px; color: #6b7f72; text-align: center; }
-  #v3d-cats { position: absolute; top: 112px; left: 12px; z-index: 28; display: flex; gap: 6px; flex-wrap: wrap; max-width: min(80vw, 430px); }
+  #v3d-cats { position: absolute; top: 112px; left: 12px; z-index: 28; display: flex; gap: 5px; flex-wrap: nowrap; max-width: 340px; overflow-x: auto; scrollbar-width: none; }
+  #v3d-cats::-webkit-scrollbar { display: none; }
+  .v3d-cat { flex: 0 0 auto; }
   .v3d-cat { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.9); color: #14532d; font-size: 11.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
   .v3d-cat:hover { background: #ecfdf3; }
   /* section + minimap */
   #v3d-section-wrap { position: absolute; top: 64px; right: 12px; z-index: 28; text-align: right; }
   #v3d-section-wrap .v3d-sec-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #fff; opacity: .85; text-shadow: 0 1px 3px rgba(0,0,0,.5); margin-bottom: 4px; }
   #v3d-section { display: inline-block; background: rgba(255,255,255,.95); border-radius: 12px; padding: 7px 14px; font-weight: 900; font-size: 13px; color: #14532d; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
-  #v3d-minimap-box { margin-top: 8px; background: rgba(255,255,255,.92); border-radius: 14px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.2); width: 160px; margin-left: auto; }
-  #v3d-minimap { display: block; width: 148px; height: 122px; }
+  #v3d-minimap-box { margin-top: 6px; background: rgba(255,255,255,.92); border-radius: 12px; padding: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.16); width: 112px; margin-left: auto; }
+  #v3d-minimap { display: block; width: 104px; height: 82px; }
   #v3d-minimap-box figcaption { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6b7f72; text-align: center; padding-top: 3px; }
   /* settings menu */
   #v3d-settings { position: absolute; top: 64px; right: 12px; z-index: 34; width: min(86vw, 280px); background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.3); display: grid; gap: 12px; }
@@ -224,6 +227,14 @@ $features = [
   body:has(.v3d-shell) #mobileNav { display: none !important; }
   body:has(.v3d-shell) { overflow: hidden; }
   @media (max-width: 560px) {
+    .v3d-topbar { flex-wrap: nowrap; padding: 8px; }
+    .v3d-title { display: none; }
+    .v3d-actions { gap: 4px; margin-left: auto; }
+    #v3d-overview { display: none; }
+    #v3d-tour-btn { width: 38px; padding: 0; font-size: 0; }
+    #v3d-tour-btn::before { content: "?"; font-size: 15px; }
+    #v3d-family-btn { width: 38px; padding: 0; justify-content: center; font-size: 0; }
+    #v3d-family-btn::before { content: "👥"; font-size: 16px; }
     .v3d-chipbtn, .v3d-iconbtn, .v3d-cartbtn { height: 38px; font-size: 12.5px; padding: 0 11px; }
     .v3d-iconbtn { width: 38px; }
     #v3d-cart-total { display: none; }
@@ -242,7 +253,7 @@ $features = [
     #v3d-tour-bar { top: 118px; }
     .v3d-hint { bottom: 150px; font-size: 11px; }
     #v3d-checkout-cta { bottom: 150px; }
-    #v3d-meter-wrap { bottom: 150px; width: 120px; }
+    #v3d-meter-wrap { bottom: 12px; right: 8px; width: 82px; padding: 6px 8px; }
   }
 </style>
 
@@ -264,6 +275,7 @@ $features = [
     </div>
     <div class="v3d-actions">
       <span id="v3d-family-badge" hidden></span>
+      <button type="button" id="v3d-family-btn" title="Invite partner or family member">Partner / Family</button>
       <button type="button" id="v3d-settings-btn" class="v3d-iconbtn" title="<?= e(t('v3d.settings')) ?>" aria-label="<?= e(t('v3d.settings')) ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>

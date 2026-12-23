@@ -180,6 +180,10 @@
       const sel = $('#v3d-quality');
       if (sel) [...sel.options].forEach((o) => { if (o.value === 'high') o.disabled = true; });
     }
+    if (state.features.family_shopping === false) {
+      const familyBtn = $('#v3d-family-btn');
+      if (familyBtn) familyBtn.hidden = true;
+    }
   }
 
   /* ======================================================================
@@ -187,6 +191,7 @@
    * ==================================================================== */
   function bindHud() {
     $('#v3d-exit').addEventListener('click', () => { window.location.href = window.BACHAT_URL + 'shop'; });
+    $('#v3d-family-btn').addEventListener('click', () => { window.location.href = window.BACHAT_URL + 'family'; });
     $('#v3d-cart').addEventListener('click', openTrolley);
     $('#v3d-overview').addEventListener('click', () => { state.api.overview(); stopGuided(); });
     $('#v3d-list').addEventListener('click', openListView);
@@ -290,8 +295,8 @@
     /* joystick */
     bindJoystick();
 
-    /* tutorial (skippable, remembered) */
-    if (!localStorage.getItem('v3d_tut_done')) showTutorial();
+    /* Tutorial kept optional: shopping starts directly without blocking the scene. */
+    closeTut();
   }
 
   function esc(s) {

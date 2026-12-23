@@ -689,7 +689,7 @@
         labelGeo,
         mat(new THREE.MeshBasicMaterial({ map: track(priceLabelTexture(p.name, p.packSize || '', p.price)) }))
       );
-      tag.scale.set(0.34, 0.11, 1);
+      tag.scale.set(0.72, 0.24, 1);
       tag.position.set(x, y, z);
       tag.rotation.y = ry;
       tag.userData = { productId: p.id };
@@ -731,9 +731,16 @@
       ps.forEach((p, i) => { placed += placeProductOnBoards(p, i % 2 === 0 ? anchors : [anchors[0]]); });
       // price tags row along the shelf edge
       ps.forEach((p, idx) => {
-        if (idx > 7) return;
-        const t = row.x0 + 0.9 + idx * ((runLen - 1.6) / Math.min(8, ps.length));
-        addPriceTag(p, t, 0.62, zCenter + (sideA ? L.gondolaD / 2 + 0.05 : -(L.gondolaD / 2 + 0.05)), sideA ? 0 : Math.PI);
+        if (idx > 11) return;
+        const t = row.x0 + 0.95 + idx * ((runLen - 1.9) / Math.min(12, ps.length));
+        const boardY = idx % 2 === 0 ? 0.86 : 1.46;
+        addPriceTag(
+          p,
+          t,
+          boardY,
+          zCenter + (sideA ? L.gondolaD / 2 + 0.10 : -(L.gondolaD / 2 + 0.10)),
+          sideA ? 0 : Math.PI
+        );
       });
 
       // hanging section banner

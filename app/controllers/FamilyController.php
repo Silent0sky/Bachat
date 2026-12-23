@@ -156,6 +156,9 @@ final class FamilyController extends Controller
 
         $name = mb_substr((string) ($this->post('name', '') ?? ''), 0, 80);
         if (mb_strlen(trim($name)) < 2) {
+            if ($this->wantsJson()) {
+                $this->json(['ok' => false, 'message' => t('family.name_required')], 422);
+            }
             flash('error', t('family.name_required'));
             $this->redirect('/family');
         }
@@ -166,6 +169,9 @@ final class FamilyController extends Controller
             [$uid, $sid]
         );
         if ((int) $existing >= 3) {
+            if ($this->wantsJson()) {
+                $this->json(['ok' => false, 'message' => t('family.too_many_groups')], 422);
+            }
             flash('error', t('family.too_many_groups'));
             $this->redirect('/family');
         }
@@ -185,6 +191,9 @@ final class FamilyController extends Controller
         CartService::logFamilyActivity($gid, $uid, 'group.created', $name);
         Audit::log('family.group_created', 'family_group', $gid, ['name' => $name]);
 
+        if ($this->wantsJson()) {
+            $this->json(['ok' => true, 'group_id' => $gid, 'name' => $name]);
+        }
         flash('success', t('family.created'));
         $this->redirect('/family');
     }
@@ -334,6 +343,9 @@ final class FamilyController extends Controller
         $this->requireMembership();
         if (!Features::enabled('family_shopping')) {
             Session::forget('family_mode_group');
+            if ($this->wantsJson()) {
+                $this->json(['ok' => false, 'message' => t('features.disabled_msg')], 403);
+            }
             flash('error', t('features.disabled_msg'));
             $this->redirect('/family');
         }
@@ -341,12 +353,18 @@ final class FamilyController extends Controller
         if ($gid <= 0) {
             Session::forget('family_mode_group');
             CartService::logFamilyActivity(null, (int) Auth::id(), 'mode.personal', '');
+            if ($this->wantsJson()) {
+                $this->json(['ok' => true, 'familyMode' => false]);
+            }
             flash('success', t('family.mode_personal'));
             $this->redirect('/family');
         }
         $group = $this->requireGroup($gid);
         Session::set('family_mode_group', (int) $group['id']);
         CartService::logFamilyActivity((int) $group['id'], (int) Auth::id(), 'mode.family', '');
+        if ($this->wantsJson()) {
+            $this->json(['ok' => true, 'familyMode' => true, 'group' => ['id' => (int) $group['id'], 'name' => (string) $group['name']]]);
+        }
         flash('success', t('family.mode_family_on', ['name' => (string) $group['name']]));
         $this->redirect('/family');
     }

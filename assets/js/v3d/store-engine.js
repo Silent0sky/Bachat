@@ -1136,6 +1136,37 @@
     const contentGroup = new THREE.Group();
     trolley.group.add(contentGroup);
 
+    const handleCanvas = document.createElement('canvas');
+    handleCanvas.width = 512;
+    handleCanvas.height = 128;
+    const handleCtx = handleCanvas.getContext('2d');
+    const handleTexture = new THREE.CanvasTexture(handleCanvas);
+    handleTexture.colorSpace = THREE.SRGBColorSpace;
+    const handleStatus = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: handleTexture, transparent: false, depthTest: true })));
+    handleStatus.scale.set(0.58, 0.145, 1);
+    handleStatus.position.set(0, 1.075, trolley.basketD / 2 + 0.23);
+    trolley.group.add(handleStatus);
+
+    function updateHandleStatus(slots) {
+      if (!handleCtx) return;
+      handleCtx.clearRect(0, 0, handleCanvas.width, handleCanvas.height);
+      handleCtx.fillStyle = '#14532d';
+      handleCtx.fillRect(0, 0, handleCanvas.width, handleCanvas.height);
+      handleCtx.fillStyle = '#f7c845';
+      handleCtx.fillRect(0, 0, 18, handleCanvas.height);
+      handleCtx.fillStyle = '#ffffff';
+      handleCtx.textAlign = 'left';
+      handleCtx.textBaseline = 'middle';
+      handleCtx.font = '800 34px Arial';
+      handleCtx.fillText(slots + ' / ' + TR_LIMIT + ' ITEMS', 38, 64);
+      handleCtx.textAlign = 'right';
+      handleCtx.font = '800 25px Arial';
+      handleCtx.fillStyle = slots >= TR_LIMIT ? '#ffdd6b' : '#bfe7c9';
+      handleCtx.fillText(slots >= TR_LIMIT ? 'FULL' : (slots <= 0 ? 'READY' : 'SHOPPING'), 492, 64);
+      handleTexture.needsUpdate = true;
+    }
+    updateHandleStatus(0);
+
     function contentSlot(i) {
       const perRow = 3;
       const col = i % perRow, row = Math.floor(i / perRow) % 2, layer = Math.floor(i / 6);
@@ -1192,6 +1223,7 @@
         while (have < need && trolleyContents.length < TR_LIMIT) { addVisualItem(pid); have++; }
         while (have > need) { removeVisualItem(pid); have--; }
       });
+      updateHandleStatus(trolleyContents.length);
       if (opts.onTrolleyVisual) opts.onTrolleyVisual({ slots: trolleyContents.length, cap: TR_LIMIT });
     }
 

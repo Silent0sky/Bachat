@@ -93,13 +93,21 @@ $features = [
   #v3d-tour-next { background: #1E8A44; color: #fff; }
   #v3d-tour-stop { background: #fee2e2; color: #b91c1c; }
   /* trolley meter */
-  #v3d-meter-wrap { position: absolute; right: 12px; bottom: 26px; z-index: 24; width: 150px; background: rgba(255,255,255,.9); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  #v3d-meter-wrap { display: none; }
   #v3d-meter-wrap small { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6b7f72; display: block; margin-bottom: 4px; }
   .v3d-meter-track { height: 7px; background: #e2e8e4; border-radius: 999px; overflow: hidden; }
   #v3d-trolley-meter { height: 100%; width: 0%; background: linear-gradient(90deg, #1E8A44, #F7C845); transition: width .3s; }
   /* slow-device banner */
   #v3d-slow { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); z-index: 45; width: min(92vw, 460px); background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.28); display: flex; align-items: center; gap: 12px; }
   #v3d-slow p { margin: 0; font-size: 13px; font-weight: 700; color: #7a4a00; flex: 1; }
+  #v3d-family-modal { position: absolute; inset: 0; z-index: 42; display: grid; place-items: center; padding: 12px; background: rgba(10,36,22,.46); backdrop-filter: blur(3px); }
+  .v3d-family-card { width: min(92vw, 420px); background: #fff; border-radius: 20px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.32); }
+  .v3d-family-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .v3d-family-head h2 { margin:0; font-size:17px; font-weight:900; color:#14532d; }
+  .v3d-family-card label { display:block; font-size:12px; font-weight:800; color:#14532d; margin-bottom:5px; }
+  .v3d-family-card input, .v3d-family-card select { width:100%; height:42px; border:1.5px solid #d9e2db; border-radius:11px; padding:0 12px; margin-bottom:10px; }
+  .v3d-family-link { display:flex; gap:6px; margin-top:10px; }
+  .v3d-family-link input { margin:0; min-width:0; font-size:12px; }
   /* product sheet */
   #v3d-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; justify-content: center; padding: 10px; }
   #v3d-sheet .v3d-sheet-card { width: 100%; max-width: 420px; max-height: 84vh; overflow-y: auto; background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.3); text-align: center; }
@@ -357,6 +365,34 @@ $features = [
   <div id="v3d-slow" hidden>
     <p><?= e(t('v3d.slow_title')) ?></p>
     <button type="button" id="v3d-slow-go" class="v3d-btn v3d-ghost" style="height:40px;"><?= e(t('v3d.slow_go')) ?></button>
+  </div>
+
+  <div id="v3d-family-modal" hidden>
+    <div class="v3d-family-card" role="dialog" aria-modal="true" aria-label="Invite family or partner">
+      <div class="v3d-family-head">
+        <h2>Partner / Family Shopping</h2>
+        <button type="button" id="v3d-family-close" class="v3d-iconbtn" style="box-shadow:none;background:#f2f5f2;" aria-label="Close">&times;</button>
+      </div>
+      <div id="v3d-family-create">
+        <label for="v3d-family-name">Shared shopping group name</label>
+        <input id="v3d-family-name" maxlength="80" placeholder="e.g. My Family">
+        <button type="button" id="v3d-family-create-btn" class="v3d-btn v3d-btn-primary" style="width:100%;">Create group</button>
+      </div>
+      <div id="v3d-family-invite" hidden>
+        <label for="v3d-family-role">Invite one person as</label>
+        <select id="v3d-family-role">
+          <option value="shopping">Can shop and add items</option>
+          <option value="viewer">View shared cart only</option>
+        </select>
+        <button type="button" id="v3d-family-link-btn" class="v3d-btn v3d-btn-primary" style="width:100%;">Generate one-person invite link</button>
+        <div id="v3d-family-link-box" class="v3d-family-link" hidden>
+          <input id="v3d-family-link" readonly aria-label="Invite link">
+          <button type="button" id="v3d-family-copy" class="v3d-btn v3d-ghost">Copy</button>
+          <button type="button" id="v3d-family-share" class="v3d-btn v3d-btn-primary">Share</button>
+        </div>
+      </div>
+      <p id="v3d-family-error" class="small text-danger mt-2 mb-0" hidden></p>
+    </div>
   </div>
 
   <div id="v3d-sheet" hidden>

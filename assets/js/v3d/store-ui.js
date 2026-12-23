@@ -191,7 +191,12 @@
    * ==================================================================== */
   function bindHud() {
     $('#v3d-exit').addEventListener('click', () => { window.location.href = window.BACHAT_URL + 'shop'; });
-    $('#v3d-family-btn').addEventListener('click', () => { window.location.href = window.BACHAT_URL + 'family'; });
+    $('#v3d-family-btn').addEventListener('click', openFamilyInvite);
+    $('#v3d-family-close').addEventListener('click', closeFamilyInvite);
+    $('#v3d-family-create-btn').addEventListener('click', createFamilyFrom3D);
+    $('#v3d-family-link-btn').addEventListener('click', createFamilyLink);
+    $('#v3d-family-copy').addEventListener('click', copyFamilyLink);
+    $('#v3d-family-share').addEventListener('click', shareFamilyLink);
     $('#v3d-cart').addEventListener('click', openTrolley);
     $('#v3d-overview').addEventListener('click', () => { state.api.overview(); stopGuided(); });
     $('#v3d-list').addEventListener('click', openListView);
@@ -818,6 +823,94 @@
     state.api.stopTour();
     $('#v3d-tour-bar').hidden = true;
     $('#v3d-tour-btn').hidden = false;
+  }
+
+  function openFamilyInvite() {
+    const modal = $('#v3d-family-modal');
+    const fam = state.cart.family;
+    modal.hidden = false;
+    $('#v3d-family-error').hidden = true;
+    $('#v3d-family-link-box').hidden = true;
+    $('#v3d-family-create').hidden = !!fam;
+    $('#v3d-family-invite').hidden = !fam;
+  }
+
+  function closeFamilyInvite() {
+    $('#v3d-family-modal').hidden = true;
+  }
+
+  async function createFamilyFrom3D() {
+    const input = $('#v3d-family-name');
+    const name = input.value.trim();
+    const error = $('#v3d-family-error');
+    error.hidden = true;
+    if (name.length < 2) {
+      error.textContent = 'Enter a group name with at least 2 characters.';
+      error.hidden = false;
+      input.focus();
+      return;
+    }
+    try {
+      const created = await postForm(window.BACHAT_URL + 'family/group', { name });
+      if (!created.ok) throw new Error(created.message || 'Could not create the group.');
+      await postForm(window.BACHAT_URL + 'family/mode', { group_id: String(created.group_id) });
+      state.cart.family = { id: created.group_id, name: created.name, canShop: true };
+      updateFamilyBadge();
+      $('#v3d-family-create').hidden = true;
+      $('#v3d-family-invite').hidden = false;
+      toast('Family shopping group created.');
+    } catch (e) {
+      error.textContent = e.message || 'Could not create the group.';
+      error.hidden = false;
+    }
+  }
+
+  async function createFamilyLink() {
+    const fam = state.cart.family;
+    const error = $('#v3d-family-error');
+    error.hidden = true;
+    if (!fam || !fam.id) {
+      error.textContent = 'Create a family shopping group first.';
+      error.hidden = false;
+      return;
+    }
+    try {
+      const j = await postForm(window.BACHAT_URL + 'family/invite', {
+        group_id: String(fam.id),
+        role: $('#v3d-family-role').value,
+      });
+      if (!j.ok || !j.join_url) throw new Error(j.message || 'Could not create invite link.');
+      const input = $('#v3d-family-link');
+      input.value = j.join_url;
+      $('#v3d-family-link-box').hidden = false;
+      toast('Single-person invite link created.');
+    } catch (e) {
+      error.textContent = e.message || 'Could not create invite link.';
+      error.hidden = false;
+    }
+  }
+
+  async function copyFamilyLink() {
+    const input = $('#v3d-family-link');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast('Invite link copied.');
+    } catch (e) {
+      input.select();
+      document.execCommand('copy');
+      toast('Invite link copied.');
+    }
+  }
+
+  async function shareFamilyLink() {
+    const input = $('#v3d-family-link');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Join our Bachat shared shopping group', text: 'Use this link to join our shared grocery cart.', url: input.value });
+        return;
+      } catch (e) {}
+    }
+    await copyFamilyLink();
   }
 
   const TUT = [

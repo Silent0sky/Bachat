@@ -1,4 +1,4 @@
-# Bachat (बचत) — Production Credentials & Access Directory
+# Bachat - Production Credentials and Access Directory
 
 > **CONFIDENTIAL & SECURE DOCUMENT**  
 > This file contains the default production access credentials for the Bachat platform.  

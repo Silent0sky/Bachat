@@ -1,0 +1,57 @@
+<?php
+/**
+ * Bachat main layout.
+ * Available here: $content (page HTML), $user, $society, $lang, plus any extra vars
+ * the controller passed to view() — e.g. $active, $pageTitle.
+ */
+$user    = $user ?? null;
+$society = $society ?? null;
+$active  = $active ?? '';
+$role    = $user['role'] ?? null;
+$isAdmin = in_array($role, ['super_admin', 'society_admin'], true);
+$isResident = $role === 'resident';
+$brandColor = $society['primary_color'] ?? '#28A66A';
+$hasSidebar = $isAdmin || $role === 'vendor';
+?>
+<!DOCTYPE html>
+<html lang="<?= e($lang === 'en' ? 'en' : ($lang === 'hi' ? 'hi' : 'mr')) ?>">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#16452F">
+<title><?= e(($pageTitle ?? t('app.name'))) ?> · <?= e(t('app.name')) ?></title>
+<link rel="icon" href="<?= asset('img/logo.svg') ?>" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="<?= e(asset('vendor/css/bootstrap.min.css')) ?>" rel="stylesheet">
+<link href="<?= asset('css/app.css') ?>?v=1.0.0" rel="stylesheet">
+<?php if (!empty($society['primary_color'])): ?>
+<style>:root { --b-green: <?= e($society['primary_color']) ?>; }</style>
+<?php endif; ?>
+</head>
+<body class="<?= $hasSidebar ? 'has-sidebar' : '' ?>" data-role="<?= e($role ?? 'guest') ?>">
+<a class="visually-hidden-focusable" href="#main-content"><?= e(t('common.details')) ?></a>
+
+<?php include APP . '/views/partials/nav.php'; ?>
+
+<div class="<?= $hasSidebar ? 'b-shell container-fluid' : 'b-shell-noside container' ?>">
+    <?php if ($hasSidebar) include APP . '/views/partials/sidebar.php'; ?>
+    <main id="main-content" class="<?= $hasSidebar ? 'b-main' : 'pb-5' ?>">
+        <?php include APP . '/views/partials/toasts.php'; ?>
+        <?= $content ?>
+    </main>
+</div>
+
+<?php include APP . '/views/partials/footer.php'; ?>
+<?php if ($isResident) include APP . '/views/partials/bottomnav.php'; ?>
+
+<script src="<?= e(asset('vendor/js/bootstrap.bundle.min.js')) ?>"></script>
+<script src="<?= e(asset('vendor/js/lucide.min.js')) ?>"></script>
+<?php if (!empty($useCharts)): ?>
+<script src="<?= e(asset('vendor/js/chart.umd.min.js')) ?>"></script>
+<?php endif; ?>
+<script>window.BACHAT_CSRF = <?= json_encode(csrf_token()) ?>; window.BACHAT_URL = <?= json_encode(url('/')) ?>;</script>
+<script src="<?= asset('js/app.js') ?>?v=1.0.0"></script>
+</body>
+</html>

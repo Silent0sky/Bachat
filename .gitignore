@@ -1,0 +1,29 @@
+# ---------- secrets & environment ----------
+app/config/config.php
+*.env
+.env.*
+
+# ---------- runtime artifacts ----------
+*.log
+error_log
+*.bak
+*.orig
+*~
+.DS_Store
+Thumbs.db
+
+# ---------- uploads (user content) ----------
+uploads/*
+!uploads/products/
+uploads/products/*
+!uploads/products/_fallback.svg
+!uploads/.htaccess
+
+# ---------- versioning leftovers ----------
+.git/
+.gitattributes
+
+# ---------- OS/editor ----------
+.idea/
+.vscode/
+nbproject/

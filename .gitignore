@@ -1,0 +1,21 @@
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+*.cache
+
+# Local/runtime configuration
+app/config/config.php
+
+# Uploads and runtime data
+uploads/*
+!uploads/.htaccess
+!uploads/products/
+!uploads/products/**
+
+# Database dumps with private data
+*.sqlite
+*.sqlite3
+*.sql.gz

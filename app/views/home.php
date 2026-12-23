@@ -1,4 +1,8 @@
-<?php /** Landing page. Vars: $societies, $stats */ ?>
+<?php
+/** Landing page. Vars: $societies, $stats */
+$societies = $societies ?? [];
+$stats = $stats ?? ['societies' => 0, 'products' => 0, 'services' => 0];
+?>
 <section class="hero-grad text-white">
   <div class="container py-5">
     <div class="row align-items-center g-5 py-lg-4">
@@ -104,10 +108,10 @@
     <div class="row align-items-center g-4">
       <div class="col-lg-8">
         <h3 class="fw-bold mb-1">Ready for smarter savings?</h3>
-        <p class="mb-0 opacity-90">Join through your society — your Society Admin approves members, so shopping stays trusted and local.</p>
+        <p class="mb-0 text-muted">Join through your society — your Society Admin approves members, so shopping stays trusted and local.</p>
       </div>
       <div class="col-lg-4 text-lg-end">
-        <a class="btn btn-light btn-lg b-btn-pill text-dark" href="<?= url('/join') ?>"><i data-lucide="arrow-right" class="me-2"></i><?= e(t('nav.join')) ?></a>
+        <a class="btn btn-brand btn-lg b-btn-pill" href="<?= url('/join') ?>"><i data-lucide="arrow-right" class="me-2"></i><?= e(t('nav.join')) ?></a>
       </div>
     </div>
   </div>

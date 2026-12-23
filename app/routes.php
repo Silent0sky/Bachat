@@ -31,14 +31,10 @@ R::get('/dashboard', 'DashboardController@resident', ['role' => ['resident'], 's
 R::get('/shop', 'ShopController@index', ['role' => ['resident'], 'society' => true]);                // A
 R::get('/shop/category/{id}', 'ShopController@category', ['role' => ['resident'], 'society' => true]); // A
 R::get('/shop/product/{id}', 'ShopController@show', ['role' => ['resident'], 'society' => true]);    // A
-R::get('/shop/3d', 'ShopController@virtualStore', ['role' => ['resident'], 'society' => true, 'feature' => 'v3d_store']);      // 3D virtual store page
-R::get('/shop/3d/data', 'ShopController@virtualStoreData', ['role' => ['resident'], 'society' => true, 'feature' => 'v3d_store']); // 3D store JSON catalog
 R::post('/cart/add', 'CartController@add', ['role' => ['resident'], 'society' => true]);             // A
 R::post('/cart/update', 'CartController@update', ['role' => ['resident'], 'society' => true]);       // A
 R::post('/cart/remove', 'CartController@remove', ['role' => ['resident'], 'society' => true]);       // A
 R::get('/cart', 'CartController@index', ['role' => ['resident'], 'society' => true]);                // A
-R::get('/cart/state', 'CartController@cartState', ['role' => ['resident'], 'society' => true]);      // JSON summary (3D checkout + family UI)
-R::post('/cart/coupon', 'CartController@coupon', ['role' => ['resident'], 'society' => true]);       // JSON coupon apply/remove
 R::get('/checkout', 'CartController@checkout', ['role' => ['resident'], 'society' => true]);         // A
 R::post('/checkout', 'CartController@placeOrder', ['role' => ['resident'], 'society' => true]);      // A
 R::get('/orders', 'OrderController@index', ['role' => ['resident'], 'society' => true]);             // A
@@ -92,20 +88,6 @@ R::post('/bookings/{id}/pay', 'BookingController@submitPayment', ['role' => ['re
 R::get('/notifications', 'NotificationController@index', ['auth' => true]);                          // E
 R::post('/notifications/{id}/read', 'NotificationController@read', ['auth' => true]);                // E
 R::post('/notifications/read-all', 'NotificationController@readAll', ['auth' => true]);              // E
-
-/* ============================ FAMILY SHARED SHOPPING ============================ */
-
-R::get('/family', 'FamilyController@index', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);         // family hub
-R::post('/family/group', 'FamilyController@createGroup', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);    // create group
-R::post('/family/invite', 'FamilyController@invite', ['role' => ['resident'], 'society' => true, 'feature' => 'family_invites']);         // invite member
-R::get('/family/join/{code}', 'FamilyController@showJoin', ['role' => ['resident'], 'society' => true, 'feature' => 'family_invites']);   // invitation preview
-R::post('/family/join', 'FamilyController@join', ['role' => ['resident'], 'society' => true, 'feature' => 'family_invites']);              // accept invite
-R::post('/family/mode', 'FamilyController@mode', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);             // toggle shared mode
-R::post('/family/members/{id}/role', 'FamilyController@setRole', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);  // owner: change role
-R::post('/family/members/{id}/remove', 'FamilyController@removeMember', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']); // owner: remove
-R::post('/family/leave', 'FamilyController@leave', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);           // leave group
-R::post('/family/delete', 'FamilyController@deleteGroup', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);    // owner: delete group
-R::get('/family/state', 'FamilyController@state', ['role' => ['resident'], 'society' => true, 'feature' => 'family_shopping']);            // live sync polling (JSON)
 
 /* ============================ SOCIETY ADMIN ============================ */
 
@@ -188,6 +170,8 @@ R::post('/super/users', 'SuperAdminController@saveUser', ['role' => ['super_admi
 R::post('/super/users/{id}/status', 'SuperAdminController@userStatus', ['role' => ['super_admin']]); // D
 R::post('/super/users/{id}/reset-password', 'SuperAdminController@resetPassword', ['role' => ['super_admin']]); // D
 R::get('/super/catalog', 'SuperAdminController@catalog', ['role' => ['super_admin']]);               // D
+R::get('/super/catalog/template', 'SuperAdminController@catalogTemplate', ['role' => ['super_admin']]); // D
+R::post('/super/catalog/bulk-upload', 'SuperAdminController@bulkUploadGroceries', ['role' => ['super_admin']]); // D
 R::post('/super/categories', 'SuperAdminController@saveCategory', ['role' => ['super_admin']]);      // D
 R::post('/super/categories/{id}/delete', 'SuperAdminController@deleteCategory', ['role' => ['super_admin']]); // D
 R::post('/super/brands', 'SuperAdminController@saveBrand', ['role' => ['super_admin']]);             // D
@@ -231,8 +215,6 @@ R::get('/super/reports/export', 'SuperAdminController@exportCsv', ['role' => ['s
 R::get('/super/audit', 'SuperAdminController@audit', ['role' => ['super_admin']]);                   // D
 R::get('/super/settings', 'SuperAdminController@settings', ['role' => ['super_admin']]);             // D
 R::post('/super/settings', 'SuperAdminController@saveSettings', ['role' => ['super_admin']]);        // D
-R::get('/super/features', 'SuperAdminController@features', ['role' => ['super_admin']]);             // Feature management dashboard
-R::post('/super/features/{key}/toggle', 'SuperAdminController@toggleFeature', ['role' => ['super_admin']]); // Feature ON/OFF
 
 /* ============================ VENDOR ============================ */
 
@@ -240,6 +222,9 @@ R::get('/vendor/dashboard', 'VendorController@dashboard', ['role' => ['vendor']]
 R::get('/vendor/quotations', 'VendorController@quotations', ['role' => ['vendor']]);                 // B
 R::post('/vendor/quotations', 'VendorController@submitQuotation', ['role' => ['vendor']]);           // B
 R::get('/vendor/products', 'VendorController@products', ['role' => ['vendor']]);                     // B
+R::get('/vendor/products/template', 'VendorController@catalogTemplate', ['role' => ['vendor']]);       // B
+R::post('/vendor/products/bulk-upload', 'VendorController@bulkUploadGroceries', ['role' => ['vendor']]); // B
+R::post('/vendor/products/bulk-images', 'VendorController@bulkUploadImages', ['role' => ['vendor']]);  // B
 R::post('/vendor/products', 'VendorController@saveProduct', ['role' => ['vendor']]);                 // B
 R::post('/vendor/variants', 'VendorController@saveVariant', ['role' => ['vendor']]);                 // B
 R::get('/vendor/purchase-orders', 'VendorController@purchaseOrders', ['role' => ['vendor']]);        // B

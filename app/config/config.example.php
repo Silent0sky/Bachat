@@ -10,7 +10,7 @@ return [
         'name'       => 'Bachat',
         'tagline'    => 'Har Society Ki Smart Bachat',
         'env'        => 'production',            // 'development' shows detailed errors — NEVER in production
-        'base_url'   => '',                      // leave '' to auto-detect the application URL
+        'base_url'   => '',                      // e.g. 'https://bachat.infinityfreeapp.com' — leave '' to auto-detect
         'timezone'   => 'Asia/Kolkata',
         'locale'     => 'en',                    // default language: en | hi | mr
         'session'    => [
@@ -18,7 +18,7 @@ return [
             'lifetime'  => 7200,                 // seconds (2 hours). Configurable session expiry.
         ],
         'mail'       => [
-            'enabled'    => false,               // PHP mail() must be configured by the hosting provider
+            'enabled'    => false,               // uses PHP mail(); InfinityFree limits email — in-app notifications always work
             'from_email' => 'no-reply@example.com',
             'from_name'  => 'Bachat',
         ],
@@ -26,7 +26,7 @@ return [
     ],
 
     'db' => [
-        // Use the MySQL/MariaDB host and database credentials for this deployment
+        // InfinityFree example: sqlXXX.infinityfree.com, epiz_XXXX_bachat
         'host'    => 'localhost',
         'name'    => 'bachat',
         'user'    => 'root',

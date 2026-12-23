@@ -65,8 +65,7 @@ return [
     'shop.repeat_order' => 'Repeat order', 'shop.review_saved' => 'Thanks! Your review was submitted for moderation.',
     'shop.sample_price_note' => 'Sample price', 'shop.save' => 'Save', 'shop.saved' => 'Saved',
     'shop.confirm_remove' => 'Remove this item?',
-    'checkout.order_summary' => 'Order summary', 'checkout.delivery_fee' => 'Delivery fee',
-    'checkout.contact_name' => 'Contact name', 'checkout.contact_phone' => 'Contact phone', 'checkout.confirm_order' => 'I confirm this order and the prices shown.',
+    'checkout.order_summary' => 'Order summary', 'checkout.confirm_order' => 'I confirm this order and the prices shown.',
     'checkout.must_confirm' => 'Please tick the confirmation checkbox to place your order.',
     'checkout.current_prices_note' => 'Prices shown are current prices at checkout — they may differ from a previous order.',
 
@@ -123,7 +122,6 @@ return [
     'role.vendor' => 'Vendor', 'role.delivery_staff' => 'Delivery Staff',
 
     'validation.required' => ':field is required.',
-    'validation.phone' => ':field must be a valid phone number (6-20 characters).',
     'validation.email' => ':field must be a valid email.',
     'validation.numeric' => ':field must be a number.',
     'validation.int' => ':field must be a whole number.',

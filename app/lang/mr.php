@@ -64,8 +64,7 @@ return [
     'shop.cod' => 'कॅश ऑन डिलिव्हरी / संग्रह', 'shop.upi' => 'UPI पेमेंट', 'shop.online' => 'ऑनलाइन पेमेंट',
     'shop.repeat_order' => 'ऑर्डर पुन्हा करा', 'shop.review_saved' => 'धन्यवाद! तुमचे मूल्यांकन तपासणीसाठी सबमिट झाले.',
     'shop.sample_price_note' => 'नमुना किंमत', 'shop.confirm_remove' => 'हे आयटम काढायचे?',
-    'checkout.order_summary' => 'ऑर्डर सारांश',
-    'checkout.delivery_fee' => 'डिलिव्हरी शुल्क', 'checkout.contact_name' => 'संपर्क नाव', 'checkout.contact_phone' => 'संपर्क फोन', 'checkout.confirm_order' => 'मी या ऑर्डरची व दाखवलेल्या किमतींची खात्री करतो/करते.',
+    'checkout.order_summary' => 'ऑर्डर सारांश', 'checkout.confirm_order' => 'मी या ऑर्डरची व दाखवलेल्या किमतींची खात्री करतो/करते.',
     'checkout.must_confirm' => 'ऑर्डर देण्यासाठी कृपया खात्री चेकबॉक्सवर टिक करा.',
     'checkout.current_prices_note' => 'चेकआउटवर दाखवलेल्या किमती सध्याच्या आहेत — मागील ऑर्डरपेक्षा वेगळ्या असू शकतात.',
 
@@ -124,7 +123,6 @@ return [
     'role.vendor' => 'विक्रेता', 'role.delivery_staff' => 'वितरण कर्मचारी',
 
     'validation.required' => ':field आवश्यक आहे.',
-    'validation.phone' => ':field हा वैध फोन नंबर (6-20 अक्षरे) असावा.',
     'validation.email' => ':field वैध ईमेल असावा.',
     'validation.numeric' => ':field संख्या असावी.',
     'validation.int' => ':field पूर्ण संख्या असावी.',

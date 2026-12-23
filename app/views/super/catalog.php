@@ -6,7 +6,30 @@
  * variants:   $variants, $products, $brands, $editVariant
  * prices:     $societies, $variants, $overrides
  */
-$tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Products', 'variants' => 'Pack Sizes & Prices', 'prices' => 'Society Prices'];
+$tab = $tab ?? 'categories';
+$editCat = $editCat ?? null;
+$editBrand = $editBrand ?? null;
+$editProduct = $editProduct ?? null;
+$editVariant = $editVariant ?? null;
+$parents = $parents ?? [];
+$byParent = $byParent ?? [];
+$allCats = $allCats ?? [];
+$brands = $brands ?? [];
+$products = $products ?? [];
+$categories = $categories ?? [];
+$vendors = $vendors ?? [];
+$variants = $variants ?? [];
+$societies = $societies ?? [];
+$overrides = $overrides ?? [];
+
+$tabs = [
+  'categories' => 'Categories',
+  'brands'     => 'Brands',
+  'products'   => 'Products',
+  'variants'   => 'Pack Sizes & Prices',
+  'prices'     => 'Society Prices',
+  'bulk'       => '📥 Bulk Grocery Upload',
+];
 ?>
 <div class="mb-4">
   <h1 class="section-title mb-2">Catalog</h1>
@@ -93,7 +116,7 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
                     </span>
                     <span class="d-inline-flex gap-1">
                       <a class="text-decoration-none text-brand fw-semibold" href="<?= url('/super/catalog?tab=categories&edit=' . $k['id']) ?>">Edit</a>
-                      <form method="post" action="<?= url('/super/categories/' . $k['id'] . '/delete') ?>" data-confirm="Delete category "<?= e($k['name_en']) ?>"?">
+                      <form method="post" action="<?= url('/super/categories/' . $k['id'] . '/delete') ?>" data-confirm="Delete category '<?= e($k['name_en']) ?>'?">
                         <?= csrf_field() ?>
                         <button class="btn btn-sm btn-link text-danger p-0 text-decoration-none">Delete</button>
                       </form>
@@ -103,7 +126,7 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
               </div>
             <?php endif; ?>
             <hr class="my-2">
-            <form method="post" action="<?= url('/super/categories/' . $p['id'] . '/delete') ?>" data-confirm="Delete category "<?= e($p['name_en']) ?>"? (must have no products/subcategories)">
+            <form method="post" action="<?= url('/super/categories/' . $p['id'] . '/delete') ?>" data-confirm="Delete category '<?= e($p['name_en']) ?>'? (must have no products/subcategories)">
               <?= csrf_field() ?>
               <button class="btn btn-sm btn-soft text-danger">Delete</button>
             </form>
@@ -160,7 +183,12 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
 <?php elseif ($tab === 'products'): ?>
   <?php $p = $editProduct; ?>
   <div class="b-card mb-4 fade-up">
-    <h2 class="h6 fw-bold text-brand mb-3"><?= $p ? 'Edit product #' . (int) $p['id'] : 'Add a product' ?></h2>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h6 fw-bold text-brand mb-0"><?= $p ? 'Edit product #' . (int) $p['id'] : 'Add a product' ?></h2>
+      <a class="btn btn-sm btn-outline-brand b-btn-pill" href="<?= url('/super/catalog?tab=bulk') ?>">
+        <i data-lucide="upload-cloud" width="14" height="14" class="me-1"></i>Bulk Upload Groceries
+      </a>
+    </div>
     <form method="post" action="<?= url('/super/products') ?>" enctype="multipart/form-data" class="row g-3">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int) ($p['id'] ?? 0) ?>">
@@ -265,7 +293,7 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
                 <td class="text-end">
                   <div class="d-inline-flex gap-1">
                     <a class="btn btn-sm btn-soft" href="<?= url('/super/catalog?tab=products&edit=' . $pr['id']) ?>">Edit</a>
-                    <form method="post" action="<?= url('/super/products/' . $pr['id'] . '/delete') ?>" data-confirm="Delete "<?= e(product_name($pr)) ?>"? Products used in orders are deactivated instead.">
+                    <form method="post" action="<?= url('/super/products/' . $pr['id'] . '/delete') ?>" data-confirm="Delete '<?= e(product_name($pr)) ?>'? Products used in orders are deactivated instead.">
                       <?= csrf_field() ?>
                       <button class="btn btn-sm btn-outline-brand text-danger">Delete</button>
                     </form>
@@ -282,7 +310,12 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
 <?php elseif ($tab === 'variants'): ?>
   <?php $v = $editVariant; ?>
   <div class="b-card mb-4 fade-up">
-    <h2 class="h6 fw-bold text-brand mb-3"><?= $v ? 'Edit variant #' . (int) $v['id'] : 'Add a pack size / variant' ?></h2>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h6 fw-bold text-brand mb-0"><?= $v ? 'Edit variant #' . (int) $v['id'] : 'Add a pack size / variant' ?></h2>
+      <a class="btn btn-sm btn-outline-brand b-btn-pill" href="<?= url('/super/catalog?tab=bulk') ?>">
+        <i data-lucide="upload-cloud" width="14" height="14" class="me-1"></i>Bulk Upload Pack Sizes
+      </a>
+    </div>
     <form method="post" action="<?= url('/super/variants') ?>" class="row g-3">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int) ($v['id'] ?? 0) ?>">
@@ -388,7 +421,7 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
     </div>
   <?php endif; ?>
 
-<?php else: /* prices */ ?>
+<?php elseif ($tab === 'prices'): ?>
   <div class="row g-4">
     <div class="col-lg-4">
       <div class="b-card fade-up">
@@ -456,4 +489,190 @@ $tabs = ['categories' => 'Categories', 'brands' => 'Brands', 'products' => 'Prod
       <?php endif; ?>
     </div>
   </div>
+
+<?php elseif ($tab === 'bulk'): ?>
+  <!-- Bulk Grocery Upload Tab -->
+  <div class="row g-4 mb-4">
+    <!-- Current Stats Cards -->
+    <div class="col-6 col-md-3">
+      <div class="b-card text-center p-3 h-100 fade-up">
+        <div class="small text-muted fw-semibold text-uppercase">Total Products</div>
+        <div class="h3 fw-bold text-brand my-1"><?= (int) ($totalProducts ?? 0) ?></div>
+        <div class="small text-muted">Across all categories</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="b-card text-center p-3 h-100 fade-up d1">
+        <div class="small text-muted fw-semibold text-uppercase">Pack Sizes / SKUs</div>
+        <div class="h3 fw-bold text-brand my-1"><?= (int) ($totalVariants ?? 0) ?></div>
+        <div class="small text-muted">Active variants</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="b-card text-center p-3 h-100 fade-up d2">
+        <div class="small text-muted fw-semibold text-uppercase">Categories</div>
+        <div class="h3 fw-bold text-brand my-1"><?= (int) ($totalCategories ?? 0) ?></div>
+        <div class="small text-muted">Auto-created if new</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="b-card text-center p-3 h-100 fade-up d3">
+        <div class="small text-muted fw-semibold text-uppercase">Brands</div>
+        <div class="h3 fw-bold text-brand my-1"><?= (int) ($totalBrands ?? 0) ?></div>
+        <div class="small text-muted">Auto-linked</div>
+      </div>
+    </div>
+  </div>
+
+  <?php if (!empty($uploadStats)): ?>
+    <!-- Upload Results Banner -->
+    <div class="b-card mb-4 border border-brand border-2 fade-up">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold text-brand mb-0"><i data-lucide="check-circle" class="me-1"></i>Last Upload Processing Summary</h3>
+        <span class="badge b-badge-green"><?= (int) $uploadStats['total_rows'] ?> row(s) processed</span>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Products Added</span>
+            <span class="fw-bold text-success">+<?= (int) $uploadStats['products_created'] ?></span>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Products Updated</span>
+            <span class="fw-bold text-primary"><?= (int) $uploadStats['products_updated'] ?></span>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Pack Sizes Added</span>
+            <span class="fw-bold text-success">+<?= (int) $uploadStats['variants_created'] ?></span>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Pack Sizes Updated</span>
+            <span class="fw-bold text-primary"><?= (int) $uploadStats['variants_updated'] ?></span>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Categories Created</span>
+            <span class="fw-bold text-secondary">+<?= (int) $uploadStats['categories_created'] ?></span>
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="p-2 bg-light rounded text-center">
+            <span class="d-block small text-muted">Brands Created</span>
+            <span class="fw-bold text-secondary">+<?= (int) $uploadStats['brands_created'] ?></span>
+          </div>
+        </div>
+      </div>
+
+      <?php if (!empty($uploadStats['errors'])): ?>
+        <div class="alert alert-warning mb-0">
+          <div class="fw-bold mb-2"><i data-lucide="alert-triangle" class="me-1"></i>Issues found in <?= count($uploadStats['errors']) ?> row(s):</div>
+          <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+            <table class="table table-sm table-bordered mb-0 bg-white small">
+              <thead class="table-light">
+                <tr><th>Row #</th><th>Item</th><th>Reason</th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($uploadStats['errors'] as $err): ?>
+                  <tr>
+                    <td class="fw-semibold"><?= (int) $err['row'] ?></td>
+                    <td><?= e($err['product']) ?></td>
+                    <td class="text-danger"><?= e($err['error']) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="row g-4">
+    <!-- Left: Upload Form -->
+    <div class="col-lg-6">
+      <div class="b-card h-100 fade-up">
+        <h2 class="h6 fw-bold text-brand mb-2"><i data-lucide="upload-cloud" class="me-1"></i>Upload Groceries CSV</h2>
+        <p class="text-muted small mb-3">Upload your product catalog spreadsheet in CSV format. Missing categories and brands will be automatically created.</p>
+
+        <form method="post" action="<?= url('/super/catalog/bulk-upload') ?>" enctype="multipart/form-data">
+          <?= csrf_field() ?>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Select CSV / Excel File *</label>
+            <input type="file" name="csv_file" class="form-control" accept=".csv,text/csv,text/plain" required>
+            <div class="form-text">Must be a comma or semicolon delimited CSV file. Supports Unicode & Hindi/Marathi.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Society Price Scope</label>
+            <select name="society_id" class="form-select">
+              <option value="">Apply as Platform Base Price (All Societies)</option>
+              <?php foreach ($societies as $soc): ?>
+                <option value="<?= (int) $soc['id'] ?>">Override Price for <?= e($soc['name']) ?> (<?= e($soc['code']) ?>)</option>
+              <?php endforeach; ?>
+            </select>
+            <div class="form-text">You can also leave this as Base Price and specify individual society codes inside the CSV.</div>
+          </div>
+
+          <div class="mb-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="update_existing" id="update_existing" value="1" checked>
+              <label class="form-check-label fw-semibold" for="update_existing">
+                Update existing products & pack sizes
+              </label>
+              <div class="text-muted small">If matching product name/SKU is found, updates its selling price, stock, and descriptions.</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <button type="submit" class="btn btn-brand b-btn-pill px-4">
+              <i data-lucide="upload" width="16" height="16" class="me-1"></i>Upload & Process Groceries
+            </button>
+            <a class="btn btn-soft b-btn-pill" href="<?= url('/super/catalog?tab=products') ?>">View Products</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: Download Template & Instructions -->
+    <div class="col-lg-6">
+      <div class="b-card h-100 fade-up d1">
+        <h2 class="h6 fw-bold text-brand mb-2"><i data-lucide="file-spreadsheet" class="me-1"></i>Sample Template & Format</h2>
+        <p class="text-muted small mb-3">Download our pre-formatted grocery catalog template. Fill it in Microsoft Excel, Google Sheets, or LibreOffice, then upload.</p>
+
+        <div class="p-3 bg-light rounded-3 mb-3 border">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-bold"><i data-lucide="file-text" width="16" height="16" class="text-brand me-1"></i>bachat_bulk_grocery_template.csv</div>
+              <div class="small text-muted">Pre-filled with Atta, Rice, Oil, Dal, Milk, Sugar & Tea examples</div>
+            </div>
+            <a class="btn btn-brand btn-sm b-btn-pill text-nowrap" href="<?= url('/super/catalog/template') ?>">
+              <i data-lucide="download" width="14" height="14" class="me-1"></i>Download Template
+            </a>
+          </div>
+        </div>
+
+        <h3 class="fw-semibold small text-uppercase text-muted mb-2">Required & Supported Columns</h3>
+        <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+          <li><span class="badge b-badge-green me-1">Required</span> <strong>Category</strong> — e.g. <em>Atta & Flours</em>, <em>Rice</em>, <em>Dal & Pulses</em>. Auto-created if new.</li>
+          <li><span class="badge b-badge-green me-1">Required</span> <strong>Product Name (EN)</strong> — e.g. <em>Aashirvaad Shudh Chakki Atta</em>.</li>
+          <li><span class="badge b-badge-grey me-1">Optional</span> <strong>Product Name (HI / MR)</strong> — e.g. <em>आशीर्वाद शुद्ध चक्की आटा</em>.</li>
+          <li><span class="badge b-badge-grey me-1">Optional</span> <strong>Brand</strong> — e.g. <em>Aashirvaad</em>, <em>Fortune</em>, <em>Amul</em>. Auto-created if new.</li>
+          <li><span class="badge b-badge-green me-1">Required</span> <strong>Pack Size & Unit</strong> — e.g. <em>5</em> in size, <em>kg</em> in unit. (Supports: <code>kg, g, l, ml, pc, pack, bottle, bag, box</code>).</li>
+          <li><span class="badge b-badge-green me-1">Required</span> <strong>Selling Price (Bachat)</strong> — Discounted price resident pays (e.g. <em>215.00</em>).</li>
+          <li><span class="badge b-badge-grey me-1">Optional</span> <strong>Reference Price (MRP)</strong> — Printed MRP price for savings calculation (e.g. <em>260.00</em>).</li>
+          <li><span class="badge b-badge-grey me-1">Optional</span> <strong>Stock Qty & SKU</strong> — Inventory level (defaults to 100) and product SKU code.</li>
+          <li><span class="badge b-badge-grey me-1">Optional</span> <strong>Society Code</strong> — Set price override for a specific society code.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
 <?php endif; ?>
+

@@ -1,5 +1,10 @@
 <?php
 /** Society admin dashboard. Vars: $kpis, $rev14, $statusRows, $latestOrders, $pendingMembers */
+$kpis = $kpis ?? ['members_active' => 0, 'pending' => 0, 'orders_today' => 0, 'month_revenue' => 0, 'tickets_open' => 0, 'campaigns_live' => 0, 'pay_pending' => 0];
+$rev14 = $rev14 ?? [];
+$statusRows = $statusRows ?? [];
+$latestOrders = $latestOrders ?? [];
+$pendingMembers = $pendingMembers ?? [];
 $societyName = current_society()['name'] ?? 'your society';
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -10,57 +15,63 @@ $societyName = current_society()['name'] ?? 'your society';
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-soft b-btn-pill" href="<?= url('/admin/reports') ?>"><i data-lucide="bar-chart-3" class="me-1"></i> Reports</a>
     <a class="btn btn-brand b-btn-pill" href="<?= url('/admin/payments') ?>">
-      <i data-lucide="badge-indian-rupee" class="me-1"></i> Verify payments (<?= (int) $kpis['pay_pending'] ?>)
+      <i data-lucide="badge-indian-rupee" class="me-1"></i> Verify payments (<?= (int) ($kpis['pay_pending'] ?? 0) ?>)
     </a>
   </div>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl">
-    <div class="b-card stat-card h-100 fade-up">
-      <div class="stat-label">Active members</div>
-      <div class="stat-value"><?= (int) $kpis['members_active'] ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="users" class="text-brand"></i></div>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/members') ?>">
+      <div class="b-card stat-card h-100 fade-up">
+        <div class="stat-label">Active members</div>
+        <div class="stat-value"><?= (int) $kpis['members_active'] ?></div>
+        <div class="stat-icon icon-sky"><i data-lucide="users"></i></div>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-md-4 col-xl">
-    <a class="text-decoration-none" href="<?= url('/admin/members?tab=pending') ?>">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/members?tab=pending') ?>">
       <div class="b-card stat-card h-100 fade-up d1">
         <div class="stat-label">Pending approvals</div>
         <div class="stat-value"><?= (int) $kpis['pending'] ?></div>
-        <div class="stat-icon" style="background:#FDF3DC"><i data-lucide="user-plus" style="color:#8A6410"></i></div>
+        <div class="stat-icon icon-amber"><i data-lucide="user-plus"></i></div>
       </div>
     </a>
   </div>
   <div class="col-6 col-md-4 col-xl">
-    <div class="b-card stat-card h-100 fade-up d1">
-      <div class="stat-label">Orders today</div>
-      <div class="stat-value"><?= (int) $kpis['orders_today'] ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="package" class="text-brand"></i></div>
-    </div>
-  </div>
-  <div class="col-6 col-md-6 col-xl">
-    <div class="b-card stat-card h-100 fade-up d2">
-      <div class="stat-label">Revenue this month</div>
-      <div class="stat-value"><?= money($kpis['month_revenue']) ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="badge-indian-rupee" class="text-brand"></i></div>
-    </div>
-  </div>
-  <div class="col-6 col-md-6 col-xl">
-    <a class="text-decoration-none" href="<?= url('/admin/tickets') ?>">
-      <div class="b-card stat-card h-100 fade-up d3">
-        <div class="stat-label">Open tickets</div>
-        <div class="stat-value"><?= (int) $kpis['tickets_open'] ?></div>
-        <div class="stat-icon" style="background:#FCE9E8"><i data-lucide="life-buoy" style="color:#A83A36"></i></div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/orders') ?>">
+      <div class="b-card stat-card h-100 fade-up d1">
+        <div class="stat-label">Orders today</div>
+        <div class="stat-value"><?= (int) $kpis['orders_today'] ?></div>
+        <div class="stat-icon icon-emerald"><i data-lucide="package"></i></div>
       </div>
     </a>
   </div>
   <div class="col-6 col-md-6 col-xl">
-    <a class="text-decoration-none" href="<?= url('/admin/campaigns') ?>">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/reports') ?>">
+      <div class="b-card stat-card h-100 fade-up d2">
+        <div class="stat-label">Revenue this month</div>
+        <div class="stat-value"><?= money($kpis['month_revenue']) ?></div>
+        <div class="stat-icon icon-brand"><i data-lucide="badge-indian-rupee"></i></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/tickets') ?>">
+      <div class="b-card stat-card h-100 fade-up d3">
+        <div class="stat-label">Open tickets</div>
+        <div class="stat-value"><?= (int) $kpis['tickets_open'] ?></div>
+        <div class="stat-icon icon-rose"><i data-lucide="life-buoy"></i></div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/admin/campaigns') ?>">
       <div class="b-card stat-card h-100 fade-up d4">
         <div class="stat-label">Live campaigns</div>
         <div class="stat-value"><?= (int) $kpis['campaigns_live'] ?></div>
-        <div class="stat-icon bg-brand-soft"><i data-lucide="megaphone" class="text-brand"></i></div>
+        <div class="stat-icon icon-brand"><i data-lucide="megaphone"></i></div>
       </div>
     </a>
   </div>

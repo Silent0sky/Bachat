@@ -69,18 +69,6 @@ final class Validator
                     }
                     break;
 
-                case 'phone':
-                    // Phone numbers: length check only (a numeric compare would
-                    // reject every 10-digit Indian mobile number as "> 20").
-                    if ($value !== null && $value !== '') {
-                        $digits = preg_replace('/\D/', '', (string) $value);
-                        $len = mb_strlen((string) $value);
-                        if ($digits === '' || $len < 6 || $len > 20) {
-                            $this->errors[$field][] = t('validation.phone', ['field' => $label]);
-                        }
-                    }
-                    break;
-
                 case 'min':
                     if ($value === null || $value === '') {
                         break;

@@ -140,28 +140,6 @@ final class Router
                 exit;
             }
         }
-
-        /* Central feature flag guard — blocks direct URL access to disabled
-         * features. JSON requests get a JSON 403; pages get a friendly page. */
-        if (!empty($opts['feature'])) {
-            $key = (string) $opts['feature'];
-            if (!Features::enabled($key)) {
-                $wantsJson = str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json')
-                    || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
-                http_response_code(403);
-                if ($wantsJson) {
-                    header('Content-Type: application/json; charset=utf-8');
-                    echo json_encode([
-                        'ok'      => false,
-                        'feature' => $key,
-                        'message' => t('features.disabled_msg'),
-                    ], JSON_UNESCAPED_UNICODE);
-                    exit;
-                }
-                include APP . '/views/errors/disabled.php';
-                exit;
-            }
-        }
     }
 
     private static function invoke(string $handler, array $args): void

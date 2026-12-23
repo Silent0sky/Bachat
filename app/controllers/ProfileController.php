@@ -48,7 +48,7 @@ final class ProfileController extends Controller
 
         $rules = [
             'name'     => 'required|min:2|max:120',
-            'phone'    => 'phone',
+            'phone'    => 'max:20',
             'language' => 'required|in:en,hi,mr',
         ];
         $newPw = (string) ($this->post('password', '') ?? '');

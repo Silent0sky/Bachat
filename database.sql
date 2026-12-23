@@ -9,16 +9,8 @@
 --
 -- NOTES:
 --   * All money columns are DECIMAL — never floats.
---   * Prices in seed data are SAMPLE prices for demonstration, not live market rates.
---   * Seed passwords (change them immediately after first login):
---       super@bachat.test        SuperAdmin@2025   (Super Admin)
---       admin.gm@greenmeadow.test SocietyAdmin@2025 (Society Admin — Green Meadow)
---       admin.sh@sunrise.test    SocietyAdmin@2025 (Society Admin — Sunrise)
---       priya@example.com        Resident@2025     (Resident, active member)
---       rahul@example.com        Resident@2025     (Resident, PENDING approval)
---       freshfarms@vendor.test   Vendor@2025       (Vendor, approved)
---       swiftserve@vendor.test   Vendor@2025       (Vendor, approved)
---       vijay@delivery.test      Delivery@2025     (Delivery staff)
+--   * Preloaded with editable Indian household categories, products, variants, and pack sizes.
+--   * Production credentials are documented securely in CREDENTIALS.md / credentials.txt.
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -33,27 +25,6 @@ CREATE TABLE settings (
   updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (setting_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- ----------------------------------------------------------------------------
--- Feature flags (Super Admin → Features) — central ON/OFF switches
--- ----------------------------------------------------------------------------
-CREATE TABLE feature_flags (
-  flag_key   VARCHAR(60)  NOT NULL,
-  enabled    TINYINT(1)   NOT NULL DEFAULT 1,
-  updated_by INT UNSIGNED NULL,
-  updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (flag_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO feature_flags (flag_key, enabled) VALUES
-  ('v3d_store',               1),
-  ('v3d_first_person',        1),
-  ('v3d_sound',               1),
-  ('v3d_hq_graphics',         1),
-  ('family_shopping',         1),
-  ('family_invites',          1),
-  ('family_activity',         1),
-  ('family_shared_checkout',  1);
 
 -- ----------------------------------------------------------------------------
 -- Societies
@@ -155,56 +126,6 @@ CREATE TABLE memberships (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ----------------------------------------------------------------------------
--- Family Shared Shopping — groups, members, invitations, activity
--- ----------------------------------------------------------------------------
-CREATE TABLE family_groups (
-  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  society_id    INT UNSIGNED NOT NULL,
-  name          VARCHAR(80)  NOT NULL,
-  owner_user_id INT UNSIGNED NOT NULL,
-  invite_code   CHAR(12)     NOT NULL,
-  cart_version  BIGINT       NOT NULL DEFAULT 1,
-  status        ENUM('active','deleted') NOT NULL DEFAULT 'active',
-  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_family_invite (invite_code),
-  KEY idx_family_society (society_id, status),
-  CONSTRAINT fk_family_society FOREIGN KEY (society_id) REFERENCES societies (id) ON DELETE CASCADE,
-  CONSTRAINT fk_family_owner   FOREIGN KEY (owner_user_id) REFERENCES users (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE family_members (
-  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  group_id     INT UNSIGNED NOT NULL,
-  user_id      INT UNSIGNED NULL,
-  role         ENUM('owner','shopping','viewer') NOT NULL DEFAULT 'shopping',
-  status       ENUM('active','invited','removed') NOT NULL DEFAULT 'invited',
-  invite_token CHAR(64) NULL,
-  invited_by   INT UNSIGNED NULL,
-  joined_at    DATETIME NULL,
-  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_family_member (group_id, user_id),
-  UNIQUE KEY uq_family_token (invite_token),
-  KEY idx_fm_group (group_id, status),
-  CONSTRAINT fk_fm_group FOREIGN KEY (group_id) REFERENCES family_groups (id) ON DELETE CASCADE,
-  CONSTRAINT fk_fm_user  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE family_activity (
-  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  group_id   INT UNSIGNED NOT NULL,
-  user_id    INT UNSIGNED NULL,
-  action     VARCHAR(40)  NOT NULL,
-  detail     VARCHAR(255) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_fa_group (group_id, id),
-  CONSTRAINT fk_fa_group FOREIGN KEY (group_id) REFERENCES family_groups (id) ON DELETE CASCADE,
-  CONSTRAINT fk_fa_user  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- ----------------------------------------------------------------------------
 -- Saved addresses
 -- ----------------------------------------------------------------------------
 CREATE TABLE addresses (
@@ -273,6 +194,7 @@ CREATE TABLE product_variants (
   id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
   product_id      INT UNSIGNED NOT NULL,
   brand_id        INT UNSIGNED NULL,
+  variant_name    VARCHAR(100) NULL,
   pack_size       DECIMAL(10,3) NOT NULL DEFAULT 1,
   unit            ENUM('g','kg','ml','l','pc','pack','bottle','bag','box') NOT NULL DEFAULT 'pc',
   sku             VARCHAR(40)  NULL,
@@ -349,17 +271,13 @@ CREATE TABLE reminders (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE carts (
-  id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id         INT UNSIGNED NULL,          -- NULL = family shared cart
-  family_group_id INT UNSIGNED NULL,          -- set when this cart belongs to a family group
-  society_id      INT UNSIGNED NULL,
-  cart_version    BIGINT NOT NULL DEFAULT 1,  -- bumped on every cart write (sync/anti-stale)
-  created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  society_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_cart_user (user_id),
-  KEY idx_cart_family (family_group_id),
   CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-  CONSTRAINT fk_cart_family FOREIGN KEY (family_group_id) REFERENCES family_groups (id) ON DELETE CASCADE,
   CONSTRAINT fk_cart_society FOREIGN KEY (society_id) REFERENCES societies (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -417,8 +335,6 @@ CREATE TABLE orders (
   tax           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   total         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   coupon_id     INT UNSIGNED NULL,
-  family_group_id INT UNSIGNED NULL,          -- set when ordered from a shared family cart
-  submit_token  VARCHAR(64) NULL,             -- one-time token guarding duplicate submissions
   address_text  VARCHAR(400) NULL,
   contact_name  VARCHAR(120) NULL,
   contact_phone VARCHAR(20)  NULL,
@@ -434,11 +350,9 @@ CREATE TABLE orders (
   UNIQUE KEY uq_order_no (order_no),
   KEY idx_order_user (user_id),
   KEY idx_order_society (society_id, status),
-  UNIQUE KEY uq_order_submit_token (submit_token),
   CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users (id),
   CONSTRAINT fk_order_society FOREIGN KEY (society_id) REFERENCES societies (id),
-  CONSTRAINT fk_order_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE SET NULL,
-  CONSTRAINT fk_order_family FOREIGN KEY (family_group_id) REFERENCES family_groups (id) ON DELETE SET NULL
+  CONSTRAINT fk_order_coupon FOREIGN KEY (coupon_id) REFERENCES coupons (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE order_items (
@@ -523,8 +437,8 @@ CREATE TABLE campaign_items (
   distributed_qty DECIMAL(10,3) NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   KEY idx_ci_campaign (campaign_id),
-  CONSTRAINT fk_campitem_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
-  CONSTRAINT fk_campitem_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id)
+  CONSTRAINT fk_ci_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
+  CONSTRAINT fk_cpi_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE campaign_interests (
@@ -1044,15 +958,15 @@ INSERT INTO societies (id, name, code, slug, city, state, address, primary_color
 (2, 'Sunrise Heights', 'SUNH', 'sunrise-heights', 'Nashik', 'Maharashtra', 'Gangapur Road, Nashik 422013', '#F4B942', 'hi', 'active', 'sunriseh@upi', 25.00, 1, 1, 'society_admin', 'percent', 3.00, 'yearly', 4999.00, 'आपकी सोसाइटी, आपकी बचत — मिलकर खरीदें, स्मार्ट बचत करें।', 'office@sunriseheights.test', '+91 90000 22222');
 
 INSERT INTO users (id, name, email, phone, password_hash, role, society_id, status, language) VALUES
-(1, 'Platform Owner', 'super@bachat.test', '+91 90000 00001', '$2y$10$0EugPbSGaNFND1nL8BfbLOeB6rvRknnE67cfjavWmdzvQgQCSD73i', 'super_admin', NULL, 'active', 'en'),
-(2, 'Anita Deshmukh', 'admin.gm@greenmeadow.test', '+91 90000 00002', '$2y$10$IF3xblgzgdrrGBeUKG48Cu1TO9GV.JVxvfIHT802nbuIvldOSkHn6', 'society_admin', 1, 'active', 'en'),
-(3, 'Rakesh Verma', 'admin.sh@sunrise.test', '+91 90000 00003', '$2y$10$IF3xblgzgdrrGBeUKG48Cu1TO9GV.JVxvfIHT802nbuIvldOSkHn6', 'society_admin', 2, 'active', 'hi'),
-(4, 'Priya Sharma', 'priya@example.com', '+91 90000 00004', '$2y$10$UgbT0k9Im.yeP4xPG932furFTzVSdqMxKswdPyxRF9qR9/blIFAsK', 'resident', NULL, 'active', 'en'),
-(5, 'Rahul Patil', 'rahul@example.com', '+91 90000 00005', '$2y$10$UgbT0k9Im.yeP4xPG932furFTzVSdqMxKswdPyxRF9qR9/blIFAsK', 'resident', NULL, 'active', 'mr'),
-(6, 'FreshFarms Wholesale', 'freshfarms@vendor.test', '+91 90000 00006', '$2y$10$gTW6rbKq9BTGMp8DkbQUyuKoRy9qFahGfsbCLPKZ3Ri4mtioF5BtS', 'vendor', NULL, 'active', 'en'),
-(7, 'SwiftServe Facilities', 'swiftserve@vendor.test', '+91 90000 00007', '$2y$10$gTW6rbKq9BTGMp8DkbQUyuKoRy9qFahGfsbCLPKZ3Ri4mtioF5BtS', 'vendor', NULL, 'active', 'en'),
-(8, 'Vijay Kale', 'vijay@delivery.test', '+91 90000 00008', '$2y$10$NXRnNpmvyLTlQ/HhYlKv5eWiwNbQ5ahs8bbhTQoXkFVZheW/7784G', 'delivery_staff', 1, 'active', 'mr'),
-(9, 'Meena Jadhav', 'meena@delivery.test', '+91 90000 00009', '$2y$10$NXRnNpmvyLTlQ/HhYlKv5eWiwNbQ5ahs8bbhTQoXkFVZheW/7784G', 'delivery_staff', 2, 'active', 'hi');
+(1, 'Platform Owner', 'admin@bachat.com', '+91 90000 00001', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'super_admin', NULL, 'active', 'en'),
+(2, 'Anita Deshmukh', 'society@bachat.com', '+91 90000 00002', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'society_admin', 1, 'active', 'en'),
+(3, 'Rakesh Verma', 'society2@bachat.com', '+91 90000 00003', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'society_admin', 2, 'active', 'hi'),
+(4, 'Priya Sharma', 'customer@bachat.com', '+91 90000 00004', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'resident', NULL, 'active', 'en'),
+(5, 'Rahul Patil', 'customer2@bachat.com', '+91 90000 00005', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'resident', NULL, 'active', 'mr'),
+(6, 'FreshFarms Wholesale', 'vendor@bachat.com', '+91 90000 00006', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'vendor', NULL, 'active', 'en'),
+(7, 'SwiftServe Facilities', 'vendor2@bachat.com', '+91 90000 00007', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'vendor', NULL, 'active', 'en'),
+(8, 'Vijay Kale', 'delivery@bachat.com', '+91 90000 00008', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'delivery_staff', 1, 'active', 'mr'),
+(9, 'Meena Jadhav', 'delivery2@bachat.com', '+91 90000 00009', '$2y$12$VEUqW9w52hxWK7pseSh1DOEwGmLPES2xXDDLY2sZJLzUrRYckyrya', 'delivery_staff', 2, 'active', 'hi');
 
 INSERT INTO flats (id, society_id, block, flat_number, flat_type) VALUES
 (1, 1, 'A', '101', '3 BHK'), (2, 1, 'A', '102', '2 BHK'), (3, 1, 'B', '201', '3 BHK'),
@@ -1065,150 +979,183 @@ INSERT INTO memberships (id, user_id, society_id, flat_id, member_role, status, 
 INSERT INTO addresses (id, user_id, label, line1, city, pincode, is_default) VALUES
 (1, 4, 'Home', 'Flat A-101, Green Meadow Residency, Baner Road', 'Pune', '411045', 1);
 
-INSERT INTO categories (id, parent_id, name_en, name_hi, name_mr, icon, sort_order) VALUES
-(1,  NULL, 'Groceries & Staples', 'किराना और स्टेपल्स', 'किराणा व स्टेपल्स', 'shopping-basket', 1),
-(2,  1, 'Rice', 'चावल', 'तांदूळ', 'wheat', 1),
-(3,  1, 'Atta & Flours', 'आटा और आटे', 'पीठी', 'wheat', 2),
-(4,  1, 'Dal & Pulses', 'दाल और pulses', 'डाळ व कडधान्य', 'bean', 3),
-(5,  1, 'Cooking Oil', 'तेल', 'तेल', 'droplets', 4),
-(6,  1, 'Sugar & Jaggery', 'चीनी और गुड़', 'साखर व गूळ', 'candy', 5),
-(7,  1, 'Spices & Masala', 'मसाले', 'मसाले', 'flame', 6),
-(8,  1, 'Dairy & Breakfast', 'डेयरी और नाश्ता', 'दुग्धजन्य व नाश्ता', 'milk', 7),
-(9,  1, 'Snacks & Dry Fruits', 'स्नैक्स और ड्राई फ्रूट्स', 'स्नॅक्स व सुकामेवा', 'cookie', 8),
-(10, NULL, 'Household Cleaning', 'घर की सफाई', 'घराची स्वच्छता', 'spray-can', 2),
-(11, 10, 'Detergents', 'डिटर्जेंट', 'डिटर्जंट', 'shirt', 1),
-(12, 10, 'Dishwashing', 'बर्तन साफ करना', 'भांडी धुणे', 'utensils', 2),
-(13, 10, 'Floor & Bathroom Cleaners', 'फ्लोर और बाथरूम क्लीनर', 'फ्लोर व स्नानगृह क्लीनर', 'brush', 3),
-(14, 10, 'Garbage Bags & Tools', 'कचरा बैग और औज़ार', 'कचरा पिशवी व अवजारे', 'trash-2', 4),
-(15, NULL, 'Personal & Baby Care', 'पर्सनल और बेबी केयर', 'वैयक्तिक व बाळ उत्पादने', 'heart', 3),
-(16, NULL, 'Home Essentials & Stationery', 'गृह उपयोगी व स्टेशनरी', 'गृहोपयोगी व स्टेशनरी', 'pencil', 4),
-(17, NULL, 'Fruits & Vegetables', 'फल और सब्ज़ियाँ', 'फळे व भाज्या', 'apple', 5);
+INSERT INTO `categories` (`id`, `parent_id`, `name_en`, `name_hi`, `name_mr`, `icon`, `sort_order`, `is_active`) VALUES
+(1, NULL, 'Groceries & Staples', 'किराना और स्टेपल्स', 'किराणा व स्टेपल्स', 'shopping-basket', 1, 1),
+(2, NULL, 'Household Cleaning', 'घर की सफाई', 'घराची स्वच्छता', 'spray-can', 2, 1),
+(3, NULL, 'Personal & Baby Care', 'पर्सनल और बेबी केयर', 'वैयक्तिक काळजी', 'heart', 3, 1),
+(4, NULL, 'Dairy, Breakfast & Beverages', 'डेयरी, नाश्ता और पेय', 'दुग्धजन्य व चहा', 'coffee', 4, 1),
+(5, NULL, 'Home Essentials & Stationery', 'गृह उपयोगी व स्टेशनरी', 'गृहोपयोगी व स्टेशनरी', 'pencil', 5, 1),
+(10, 1, 'Rice & Grains', 'चावल और अनाज', 'तांदूळ व धान्य', 'wheat', 1, 1),
+(11, 1, 'Atta & Flours', 'आटा और बेसन', 'पीठ व रवा', 'wheat', 2, 1),
+(12, 1, 'Dal & Pulses', 'दालें और दलहन', 'डाळी व कडधान्ये', 'bean', 3, 1),
+(13, 1, 'Cooking Oil & Ghee', 'तेल और घी', 'तेल व तूप', 'droplets', 4, 1),
+(14, 1, 'Sugar, Jaggery & Salt', 'चीनी, गुड़ और नमक', 'साखर, गूळ व मीठ', 'candy', 5, 1),
+(15, 1, 'Spices & Masalas', 'मसाले', 'मसाले', 'flame', 6, 1),
+(20, 2, 'Detergents & Laundry', 'डिटर्जेंट और कपड़े धोना', 'डिटर्जंट व कपडे धुणे', 'shirt', 1, 1),
+(21, 2, 'Dishwashing', 'बर्तन साफ करना', 'भांडी धुणे', 'utensils', 2, 1),
+(22, 2, 'Floor & Bathroom Cleaners', 'फ्लोर व टॉयलेट क्लीनर', 'फ्लोर व स्नानगृह क्लीनर', 'brush', 3, 1),
+(23, 2, 'Garbage Bags & Tools', 'कचरा बैग और औज़ार', 'कचरा पिशवी व अवजारे', 'trash-2', 4, 1),
+(30, 3, 'Bathing Soaps & Handwash', 'नहाने का साबुन', 'अंघोळीचा साबण', 'sparkles', 1, 1),
+(31, 3, 'Oral Care', 'टूथपेस्ट और ब्रश', 'दातांची काळजी', 'smile', 2, 1),
+(32, 3, 'Hair & Body Care', 'बाल और त्वचा देखभाल', 'केस व त्वचा काळजी', 'heart', 3, 1),
+(40, 4, 'Tea & Coffee', 'चाय और कॉफी', 'चहा व कॉफी', 'coffee', 1, 1),
+(41, 4, 'Dairy Essentials', 'दूध, दही और पनीर', 'दुग्ध उत्पादने', 'milk', 2, 1),
+(42, 4, 'Snacks & Dry Fruits', 'स्नैक्स और सूखे मेवे', 'स्नॅक्स व सुकामेवा', 'cookie', 3, 1);
 
-INSERT INTO brands (id, name) VALUES
-(1,'India Gate'),(2,'Daawat'),(3,'Aashirvaad'),(4,'Fortune'),(5,'Tata'),
-(6,'Santoor'),(7,'Dettol'),(8,'Dove'),(9,'Surf Excel'),(10,'Vim'),
-(11,'Lizol'),(12,'Colgate'),(13,'Parle'),(14,'Amul'),(15,'MDH');
+INSERT INTO `brands` (`id`, `name`, `logo`) VALUES
+(1, 'Basmati', NULL),
+(2, 'Kolam', NULL),
+(3, 'Sona Masoori', NULL),
+(4, 'Brown Rice', NULL),
+(5, 'Santoor', NULL),
+(6, 'Dettol', NULL),
+(7, 'Dove', NULL),
+(8, 'Pears', NULL),
+(9, 'Aashirvaad', NULL),
+(10, 'Fortune', NULL),
+(11, 'Pillsbury', NULL),
+(12, 'Tata Sampann', NULL),
+(13, 'Organic Tattva', NULL),
+(14, 'Tata Salt', NULL),
+(15, 'Madhur', NULL),
+(16, 'Dhampure', NULL),
+(17, 'Amul', NULL),
+(18, 'Mother Dairy', NULL),
+(19, 'Gowardhan', NULL),
+(20, 'Brooke Bond Red Label', NULL),
+(21, 'Tata Tea Gold', NULL),
+(22, 'Wagh Bakri', NULL),
+(23, 'Everest', NULL),
+(24, 'MDH', NULL),
+(25, 'Catch', NULL),
+(26, 'Surf Excel', NULL),
+(27, 'Ariel', NULL),
+(28, 'Tide', NULL),
+(29, 'Vim', NULL),
+(30, 'Pril', NULL),
+(31, 'Lizol', NULL),
+(32, 'Harpic', NULL),
+(33, 'Colgate', NULL),
+(34, 'Sensodyne', NULL),
+(35, 'Parle', NULL),
+(36, 'CleanZone', NULL);
 
-INSERT INTO products (id, category_id, name_en, name_hi, name_mr, slug, sku, description, unit, fulfillment, is_active) VALUES
-(1, 2, 'Sonamasoori Rice', 'सोनमसूरी चावल', 'सोनमसूरी तांदूळ', 'sonamasoori-rice', 'BCH-RICE-01', 'Everyday premium Sonamasoori rice. Sold per pack; bulk campaigns get wholesale rates.', 'kg', 'central', 1),
-(2, 2, 'Basmati Rice', 'बासमती चावल', 'बासमती तांदूळ', 'basmati-rice', 'BCH-RICE-02', 'Long grain basmati for pulao and biryani.', 'kg', 'central', 1),
-(3, 2, 'Kolam Rice', 'कोलम चावल', 'कोलम तांदूळ', 'kolam-rice', 'BCH-RICE-03', 'Soft everyday Kolam rice.', 'kg', 'central', 1),
-(4, 3, 'Whole Wheat Atta', 'गेहूं का आटा', 'गहू पिठी', 'whole-wheat-atta', 'BCH-ATTA-01', 'Chakki fresh whole wheat atta.', 'kg', 'central', 1),
-(5, 4, 'Toor Dal (Arhar)', 'तूर दाल', 'तूर डाळ', 'toor-dal', 'BCH-DAL-01', 'Unpolished toor dal.', 'kg', 'central', 1),
-(6, 5, 'Sunflower Oil', 'सूरजमुखी तेल', 'सूर्यफूल तेल', 'sunflower-oil', 'BCH-OIL-01', 'Refined sunflower oil, rich in Vitamin E.', 'l', 'central', 1),
-(7, 6, 'Sugar', 'चीनी', 'साखर', 'sugar', 'BCH-SUG-01', 'Refined sugar crystals.', 'kg', 'central', 1),
-(8, 7, 'Turmeric Powder', 'हल्दी पाउडर', 'हळद पावडर', 'turmeric-powder', 'BCH-SPICE-01', 'Pure haldi powder, no additives.', 'g', 'central', 1),
-(9, 15, 'Bath Soap', 'नहाने का साबुन', 'अंघोळीचा साबण', 'bath-soap', 'BCH-SOAP-01', 'Popular bath soap brands. Price is per bar.', 'g', 'central', 1),
-(10, 11, 'Detergent Powder', 'डिटर्जेंट पाउडर', 'डिटर्जंट पावडर', 'detergent-powder', 'BCH-DETG-01', 'Tough stain removal detergent powder.', 'kg', 'central', 1),
-(11, 12, 'Dishwash Bar', 'बर्तन साफ़ करने का साबुन', 'भांडी साबण', 'dishwash-bar', 'BCH-DISH-01', 'Lemon dishwash bar. Price per bar.', 'g', 'central', 1),
-(12, 13, 'Floor Cleaner', 'फ्लोर क्लीनर', 'फ्लोर क्लीनर', 'floor-cleaner', 'BCH-FLR-01', 'Disinfectant floor cleaner liquid.', 'ml', 'central', 1),
-(13, 9, 'Biscuits — Family Pack', 'बिस्कुट — फैमिली पैक', 'बिस्किट — फॅमिली पॅक', 'biscuits-family-pack', 'BCH-BISC-01', 'Classic glucose biscuits, family pack.', 'g', 'central', 1),
-(14, 8, 'Toned Milk Pouch', 'टोन्ड मिल्क पाउच', 'दुध पिशवी', 'toned-milk-pouch', 'BCH-MILK-01', 'Fresh toned milk, delivered by local vendor.', 'ml', 'vendor_direct', 1),
-(15, 15, 'Toothpaste', 'टूथपेस्ट', 'टूथपेस्ट', 'toothpaste', 'BCH-TP-01', 'Cavity protection toothpaste.', 'g', 'central', 1),
-(16, 14, 'Garbage Bags (30 pcs)', 'कचरा बैग (30 पीस)', 'कचरा पिशवी (30 पीस)', 'garbage-bags-30', 'BCH-GB-01', 'Medium biodegradable garbage bags, roll of 30.', 'bag', 'central', 1);
+INSERT INTO `products` (`id`, `category_id`, `name_en`, `name_hi`, `name_mr`, `slug`, `sku`, `description`, `image`, `unit`, `fulfillment`, `vendor_id`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 10, 'Rice', 'चावल', 'तांदूळ', 'rice', 'BCH-RICE-GEN', 'Premium Indian household rice varieties. Select your favourite variant (Basmati, Kolam, Sona Masoori, Brown Rice), choose your required pack size, and get wholesale cooperative society savings.', 'uploads/products/rice.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(2, 30, 'Bath Soap', 'नहाने का साबुन', 'अंघोळीचा साबण', 'bath-soap', 'BCH-SOAP-GEN', 'Top Indian bathing soap brands offering refreshing fragrance, skin nourishment, and antibacterial germ protection. Choose brand, pack size, and quantity.', 'uploads/products/soap.jpg', 'pc', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(3, 11, 'Whole Wheat Atta', 'गेहूं का आटा', 'गहू पिठी', 'whole-wheat-atta', 'BCH-ATTA-GEN', '100% pure traditional chakki fresh whole wheat flour packed with natural bran and nutrients. Delivers soft, fluffy rotis every time.', 'uploads/products/atta.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(4, 12, 'Toor Dal (Arhar Dal)', 'तूर दाल', 'तूर डाळ', 'toor-dal', 'BCH-TDAL-GEN', 'Unpolished, clean farm-picked toor dal rich in natural dietary protein and essential amino acids. Cooks fast with rich aroma.', 'uploads/products/toordal.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(5, 13, 'Cooking Oil', 'कुकिंग ऑयल', 'खाद्य तेल', 'cooking-oil', 'BCH-OIL-GEN', 'Healthy refined and kachi ghani edible oils essential for daily cooking. Fortified with vitamins A and D.', 'uploads/products/oil.jpg', 'l', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(6, 13, 'Pure Desi Cow Ghee', 'शुद्ध देसी गाय का घी', 'शुद्ध देशी गायीचे तूप', 'desi-cow-ghee', 'BCH-GHEE-GEN', 'Traditional golden cow ghee with rich granular danedar texture and authentic aroma. Made from churned cream.', 'uploads/products/ghee.jpg', 'l', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(7, 14, 'Sugar & Jaggery', 'चीनी और गुड़', 'साखर व गूळ', 'sugar-jaggery', 'BCH-SUG-GEN', 'Sparkling sulphur-free refined crystal sugar and organic natural jaggery powder for your sweets and beverages.', 'uploads/products/sugar.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(8, 14, 'Iodized Salt', 'आयोडीन युक्त नमक', 'आयोडाइज्ड मीठ', 'iodized-salt', 'BCH-SALT-GEN', 'Vacuum evaporated pure iodized salt for family iodine nutrition and everyday cooking.', 'uploads/products/salt.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(9, 40, 'Tea (Chai)', 'चाय पत्ती', 'चहा पावडर', 'tea-chai', 'BCH-TEA-GEN', 'Selected garden-fresh CTC and orthodox leaf tea blends delivering golden brew, rich color, and refreshing flavor.', 'uploads/products/tea.jpg', 'g', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(10, 15, 'Pure Spices & Masala', 'शुद्ध मसाले', 'मसाले', 'spices-masala', 'BCH-SPICE-GEN', 'Aromatic, pure unadulterated ground Indian spices — turmeric (haldi), chilli (mirch), coriander (dhania).', 'uploads/products/spices.jpg', 'g', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(11, 20, 'Detergent Powder', 'डिटर्जेंट पाउडर', 'डिटर्जंट पावडर', 'detergent-powder', 'BCH-DETG-GEN', 'Deep cleaning active enzyme detergent powder for effortless tough stain removal in bucket and washing machines.', 'uploads/products/detergent.jpg', 'kg', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(12, 21, 'Dishwash Bar & Gel', 'डिशवॉश बार और जेल', 'भांडी साबण व जेल', 'dishwash-bar-gel', 'BCH-DISH-GEN', 'Grease-cutting concentrated dishwash with lemon extracts for sparkling clean utensils and gentle hands.', 'uploads/products/dishwash.jpg', 'pc', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(13, 22, 'Floor & Surface Cleaner', 'फ्लोर और सतह क्लीनर', 'फ्लोर क्लीनर', 'floor-cleaner', 'BCH-FLR-GEN', 'Hospital-grade disinfectant surface cleaner that kills 99.9% germs, removes stubborn grime, and leaves citrus freshness.', 'uploads/products/cleaner.jpg', 'ml', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(14, 31, 'Toothpaste', 'टूथपेस्ट', 'टूथपेस्ट', 'toothpaste', 'BCH-TP-GEN', 'Fluoride and herbal cavity protection toothpaste for strong enamel, fresh breath, and healthy gums.', 'uploads/products/toothpaste.svg', 'g', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37'),
+(15, 23, 'Garbage Bags (30 pcs Roll)', 'कचरा बैग (30 पीस)', 'कचरा पिशवी (30 पीस)', 'garbage-bags-roll', 'BCH-GB-GEN', 'Heavy-duty leak-proof oxo-biodegradable garbage disposal bags with tie-string for standard household bins.', 'uploads/products/garbage_bags.svg', 'bag', 'central', NULL, 1, '2026-10-23 23:00:37', '2026-10-23 23:00:37');
 
-INSERT INTO product_variants (id, product_id, brand_id, pack_size, unit, sku, reference_price, selling_price, stock_qty, min_qty, max_qty, is_active) VALUES
-(1, 1, 2, 1, 'kg', 'BCH-RICE-01-DAW-1', 62.00, 56.00, 500, 1, 25, 1),
-(2, 1, 2, 5, 'kg', 'BCH-RICE-01-DAW-5', 300.00, 268.00, 120, 1, 10, 1),
-(3, 1, 1, 5, 'kg', 'BCH-RICE-01-IG-5', 315.00, 285.00, 100, 1, 10, 1),
-(4, 2, 2, 1, 'kg', 'BCH-RICE-02-DAW-1', 135.00, 122.00, 200, 1, 20, 1),
-(5, 2, 2, 5, 'kg', 'BCH-RICE-02-DAW-5', 650.00, 585.00, 60, 1, 8, 1),
-(6, 3, 2, 10, 'kg', 'BCH-RICE-03-DAW-10', 540.00, 499.00, 40, 1, 5, 1),
-(7, 4, 3, 5, 'kg', 'BCH-ATTA-01-ASH-5', 275.00, 245.00, 300, 1, 10, 1),
-(8, 4, 3, 10, 'kg', 'BCH-ATTA-01-ASH-10', 520.00, 470.00, 150, 1, 6, 1),
-(9, 5, 5, 1, 'kg', 'BCH-DAL-01-TT-1', 175.00, 158.00, 400, 1, 10, 1),
-(10, 5, 5, 5, 'kg', 'BCH-DAL-01-TT-5', 850.00, 775.00, 80, 1, 6, 1),
-(11, 6, 4, 1, 'l', 'BCH-OIL-01-FT-1', 145.00, 132.00, 300, 1, 12, 1),
-(12, 6, 4, 5, 'l', 'BCH-OIL-01-FT-5', 700.00, 645.00, 60, 1, 6, 1),
-(13, 7, 5, 1, 'kg', 'BCH-SUG-01-TT-1', 46.00, 42.50, 600, 1, 25, 1),
-(14, 7, 5, 5, 'kg', 'BCH-SUG-01-TT-5', 225.00, 208.00, 120, 1, 10, 1),
-(15, 8, 15, 100, 'g', 'BCH-SPICE-01-MDH-100', 38.00, 34.00, 500, 1, 20, 1),
-(16, 8, 15, 200, 'g', 'BCH-SPICE-01-MDH-200', 72.00, 64.00, 250, 1, 15, 1),
-(17, 9, 6, 100, 'g', 'BCH-SOAP-01-SC-100', 34.00, 30.00, 400, 1, 24, 1),
-(18, 9, 7, 100, 'g', 'BCH-SOAP-01-DT-100', 36.00, 32.00, 400, 1, 24, 1),
-(19, 9, 8, 100, 'g', 'BCH-SOAP-01-DV-100', 45.00, 41.00, 300, 1, 24, 1),
-(20, 10, 9, 1, 'kg', 'BCH-DETG-01-SX-1', 145.00, 129.00, 200, 1, 10, 1),
-(21, 10, 9, 4, 'kg', 'BCH-DETG-01-SX-4', 540.00, 498.00, 60, 1, 5, 1),
-(22, 11, 10, 200, 'g', 'BCH-DISH-01-VIM-200', 30.00, 27.00, 500, 1, 24, 1),
-(23, 11, 10, 700, 'g', 'BCH-DISH-01-VIM-700', 95.00, 87.00, 150, 1, 12, 1),
-(24, 12, 11, 500, 'ml', 'BCH-FLR-01-LZ-500', 145.00, 128.00, 200, 1, 10, 1),
-(25, 12, 11, 1000, 'ml', 'BCH-FLR-01-LZ-1000', 265.00, 238.00, 100, 1, 8, 1),
-(26, 13, 13, 800, 'g', 'BCH-BISC-01-PL-800', 90.00, 82.00, 300, 1, 12, 1),
-(27, 14, 14, 500, 'ml', 'BCH-MILK-01-AM-500', 29.00, 27.00, 0, 1, 6, 1),
-(28, 15, 12, 200, 'g', 'BCH-TP-01-CG-200', 112.00, 99.00, 250, 1, 12, 1),
-(29, 16, NULL, 1, 'bag', 'BCH-GB-01-M30', 65.00, 55.00, 300, 1, 10, 1);
+INSERT INTO `product_variants` (`id`, `product_id`, `brand_id`, `variant_name`, `pack_size`, `unit`, `sku`, `reference_price`, `selling_price`, `stock_qty`, `min_qty`, `max_qty`, `is_active`) VALUES
+(1, 1, 1, 'Basmati', 0.500, 'kg', 'RICE-BAS-500G', 60.00, 50.00, 200.000, 1.000, 20.000, 1),
+(2, 1, 1, 'Basmati', 1.000, 'kg', 'RICE-BAS-1KG', 120.00, 100.00, 300.000, 1.000, 25.000, 1),
+(3, 1, 1, 'Basmati', 2.000, 'kg', 'RICE-BAS-2KG', 240.00, 200.00, 150.000, 1.000, 15.000, 1),
+(4, 1, 1, 'Basmati', 5.000, 'kg', 'RICE-BAS-5KG', 590.00, 500.00, 80.000, 1.000, 10.000, 1),
+(5, 1, 2, 'Kolam', 0.500, 'kg', 'RICE-KOL-500G', 70.00, 60.00, 180.000, 1.000, 20.000, 1),
+(6, 1, 2, 'Kolam', 1.000, 'kg', 'RICE-KOL-1KG', 140.00, 120.00, 250.000, 1.000, 25.000, 1),
+(7, 1, 2, 'Kolam', 2.000, 'kg', 'RICE-KOL-2KG', 275.00, 240.00, 120.000, 1.000, 15.000, 1),
+(8, 1, 2, 'Kolam', 5.000, 'kg', 'RICE-KOL-5KG', 680.00, 600.00, 60.000, 1.000, 10.000, 1),
+(9, 1, 3, 'Sona Masoori', 1.000, 'kg', 'RICE-SON-1KG', 85.00, 70.00, 300.000, 1.000, 30.000, 1),
+(10, 1, 3, 'Sona Masoori', 2.000, 'kg', 'RICE-SON-2KG', 165.00, 140.00, 150.000, 1.000, 20.000, 1),
+(11, 1, 3, 'Sona Masoori', 5.000, 'kg', 'RICE-SON-5KG', 410.00, 350.00, 100.000, 1.000, 15.000, 1),
+(12, 1, 3, 'Sona Masoori', 10.000, 'kg', 'RICE-SON-10KG', 800.00, 690.00, 50.000, 1.000, 8.000, 1),
+(13, 1, 4, 'Brown Rice', 0.500, 'kg', 'RICE-BRN-500G', 90.00, 75.00, 100.000, 1.000, 15.000, 1),
+(14, 1, 4, 'Brown Rice', 1.000, 'kg', 'RICE-BRN-1KG', 165.00, 140.00, 120.000, 1.000, 20.000, 1),
+(15, 1, 4, 'Brown Rice', 2.000, 'kg', 'RICE-BRN-2KG', 320.00, 275.00, 60.000, 1.000, 10.000, 1),
+(16, 1, 4, 'Brown Rice', 5.000, 'kg', 'RICE-BRN-5KG', 790.00, 680.00, 30.000, 1.000, 5.000, 1),
+(17, 2, 5, 'Santoor', 100.000, 'g', 'SOAP-SNT-100G', 40.00, 35.00, 300.000, 1.000, 24.000, 1),
+(18, 2, 5, 'Santoor', 125.000, 'g', 'SOAP-SNT-125G', 48.00, 42.00, 200.000, 1.000, 24.000, 1),
+(19, 2, 5, 'Santoor', 4.000, 'pack', 'SOAP-SNT-4PK', 160.00, 132.00, 100.000, 1.000, 12.000, 1),
+(20, 2, 6, 'Dettol', 75.000, 'g', 'SOAP-DTL-75G', 42.00, 36.00, 250.000, 1.000, 24.000, 1),
+(21, 2, 6, 'Dettol', 125.000, 'g', 'SOAP-DTL-125G', 65.00, 56.00, 200.000, 1.000, 24.000, 1),
+(22, 2, 6, 'Dettol', 3.000, 'pack', 'SOAP-DTL-3PK', 195.00, 160.00, 120.000, 1.000, 12.000, 1),
+(23, 2, 7, 'Dove', 100.000, 'g', 'SOAP-DOV-100G', 75.00, 62.00, 200.000, 1.000, 24.000, 1),
+(24, 2, 7, 'Dove', 125.000, 'g', 'SOAP-DOV-125G', 90.00, 76.00, 150.000, 1.000, 24.000, 1),
+(25, 2, 7, 'Dove', 3.000, 'pack', 'SOAP-DOV-3PK', 225.00, 178.00, 80.000, 1.000, 12.000, 1),
+(26, 2, 8, 'Pears', 125.000, 'g', 'SOAP-PRS-125G', 88.00, 75.00, 150.000, 1.000, 24.000, 1),
+(27, 2, 8, 'Pears', 3.000, 'pack', 'SOAP-PRS-3PK', 264.00, 215.00, 70.000, 1.000, 12.000, 1),
+(28, 3, 9, 'Aashirvaad Shudh Chakki', 1.000, 'kg', 'ATTA-ASH-1KG', 58.00, 48.00, 250.000, 1.000, 20.000, 1),
+(29, 3, 9, 'Aashirvaad Shudh Chakki', 5.000, 'kg', 'ATTA-ASH-5KG', 275.00, 235.00, 200.000, 1.000, 10.000, 1),
+(30, 3, 9, 'Aashirvaad Shudh Chakki', 10.000, 'kg', 'ATTA-ASH-10KG', 530.00, 455.00, 120.000, 1.000, 6.000, 1),
+(31, 3, 10, 'Fortune Chakki Fresh', 1.000, 'kg', 'ATTA-FTN-1KG', 52.00, 44.00, 200.000, 1.000, 20.000, 1),
+(32, 3, 10, 'Fortune Chakki Fresh', 5.000, 'kg', 'ATTA-FTN-5KG', 255.00, 215.00, 150.000, 1.000, 10.000, 1),
+(33, 3, 10, 'Fortune Chakki Fresh', 10.000, 'kg', 'ATTA-FTN-10KG', 495.00, 420.00, 100.000, 1.000, 6.000, 1),
+(34, 3, 11, 'Pillsbury Chakki Fresh', 5.000, 'kg', 'ATTA-PLB-5KG', 265.00, 225.00, 120.000, 1.000, 10.000, 1),
+(35, 3, 11, 'Pillsbury Chakki Fresh', 10.000, 'kg', 'ATTA-PLB-10KG', 515.00, 440.00, 80.000, 1.000, 6.000, 1),
+(36, 4, 12, 'Tata Sampann Unpolished', 0.500, 'kg', 'TDAL-TTS-500G', 105.00, 88.00, 250.000, 1.000, 20.000, 1),
+(37, 4, 12, 'Tata Sampann Unpolished', 1.000, 'kg', 'TDAL-TTS-1KG', 195.00, 168.00, 300.000, 1.000, 20.000, 1),
+(38, 4, 12, 'Tata Sampann Unpolished', 2.000, 'kg', 'TDAL-TTS-2KG', 385.00, 330.00, 120.000, 1.000, 10.000, 1),
+(39, 4, 12, 'Tata Sampann Unpolished', 5.000, 'kg', 'TDAL-TTS-5KG', 950.00, 810.00, 60.000, 1.000, 6.000, 1),
+(40, 4, 13, 'Organic Tattva', 0.500, 'kg', 'TDAL-OT-500G', 130.00, 110.00, 100.000, 1.000, 15.000, 1),
+(41, 4, 13, 'Organic Tattva', 1.000, 'kg', 'TDAL-OT-1KG', 245.00, 210.00, 120.000, 1.000, 15.000, 1),
+(42, 5, 10, 'Fortune Sunlite Sunflower', 1.000, 'l', 'OIL-SUN-1L', 155.00, 135.00, 250.000, 1.000, 24.000, 1),
+(43, 5, 10, 'Fortune Sunlite Sunflower', 5.000, 'l', 'OIL-SUN-5L', 760.00, 650.00, 80.000, 1.000, 6.000, 1),
+(44, 5, 10, 'Fortune Kachi Ghani Mustard', 1.000, 'l', 'OIL-MST-1L', 170.00, 145.00, 200.000, 1.000, 24.000, 1),
+(45, 5, 10, 'Fortune Kachi Ghani Mustard', 5.000, 'l', 'OIL-MST-5L', 840.00, 710.00, 60.000, 1.000, 6.000, 1),
+(46, 6, 17, 'Amul Cow Ghee', 500.000, 'ml', 'GHEE-AML-500M', 340.00, 310.00, 150.000, 1.000, 12.000, 1),
+(47, 6, 17, 'Amul Cow Ghee', 1.000, 'l', 'GHEE-AML-1L', 675.00, 615.00, 120.000, 1.000, 10.000, 1),
+(48, 6, 17, 'Amul Cow Ghee', 5.000, 'l', 'GHEE-AML-5L', 3350.00, 3000.00, 30.000, 1.000, 4.000, 1),
+(49, 6, 19, 'Gowardhan Pure Ghee', 500.000, 'ml', 'GHEE-GOW-500M', 350.00, 315.00, 100.000, 1.000, 12.000, 1),
+(50, 6, 19, 'Gowardhan Pure Ghee', 1.000, 'l', 'GHEE-GOW-1L', 650.00, 590.00, 80.000, 1.000, 10.000, 1),
+(51, 7, 15, 'Madhur Pure Sugar', 1.000, 'kg', 'SUG-MDH-1KG', 52.00, 44.00, 300.000, 1.000, 25.000, 1),
+(52, 7, 15, 'Madhur Pure Sugar', 5.000, 'kg', 'SUG-MDH-5KG', 255.00, 215.00, 100.000, 1.000, 10.000, 1),
+(53, 7, 16, 'Dhampure Organic Jaggery', 0.500, 'kg', 'JAG-DHM-500G', 65.00, 55.00, 150.000, 1.000, 15.000, 1),
+(54, 7, 16, 'Dhampure Organic Jaggery', 1.000, 'kg', 'JAG-DHM-1KG', 125.00, 105.00, 120.000, 1.000, 15.000, 1),
+(55, 8, 14, 'Tata Salt (Desh Ka Namak)', 1.000, 'kg', 'SALT-TAT-1KG', 28.00, 25.00, 400.000, 1.000, 30.000, 1),
+(56, 9, 20, 'Brooke Bond Red Label', 250.000, 'g', 'TEA-RL-250G', 145.00, 125.00, 200.000, 1.000, 20.000, 1),
+(57, 9, 20, 'Brooke Bond Red Label', 500.000, 'g', 'TEA-RL-500G', 280.00, 240.00, 180.000, 1.000, 15.000, 1),
+(58, 9, 20, 'Brooke Bond Red Label', 1.000, 'kg', 'TEA-RL-1KG', 540.00, 465.00, 80.000, 1.000, 10.000, 1),
+(59, 9, 21, 'Tata Tea Gold', 250.000, 'g', 'TEA-TTG-250G', 165.00, 140.00, 150.000, 1.000, 20.000, 1),
+(60, 9, 21, 'Tata Tea Gold', 500.000, 'g', 'TEA-TTG-500G', 315.00, 270.00, 120.000, 1.000, 15.000, 1),
+(61, 9, 21, 'Tata Tea Gold', 1.000, 'kg', 'TEA-TTG-1KG', 610.00, 520.00, 60.000, 1.000, 10.000, 1),
+(62, 10, 23, 'Everest Turmeric Powder', 100.000, 'g', 'SPC-EV-HLD-100', 38.00, 32.00, 250.000, 1.000, 20.000, 1),
+(63, 10, 23, 'Everest Turmeric Powder', 200.000, 'g', 'SPC-EV-HLD-200', 72.00, 60.00, 180.000, 1.000, 15.000, 1),
+(64, 10, 23, 'Everest Turmeric Powder', 500.000, 'g', 'SPC-EV-HLD-500', 175.00, 145.00, 90.000, 1.000, 10.000, 1),
+(65, 10, 24, 'MDH Deggi Mirch Powder', 100.000, 'g', 'SPC-MDH-MRC-100', 98.00, 85.00, 200.000, 1.000, 20.000, 1),
+(66, 10, 24, 'MDH Deggi Mirch Powder', 500.000, 'g', 'SPC-MDH-MRC-500', 450.00, 390.00, 80.000, 1.000, 10.000, 1),
+(67, 11, 26, 'Surf Excel Easy Wash', 1.000, 'kg', 'DET-SX-1KG', 155.00, 135.00, 200.000, 1.000, 15.000, 1),
+(68, 11, 26, 'Surf Excel Easy Wash', 3.000, 'kg', 'DET-SX-3KG', 450.00, 385.00, 100.000, 1.000, 10.000, 1),
+(69, 11, 26, 'Surf Excel Easy Wash', 5.000, 'kg', 'DET-SX-5KG', 740.00, 620.00, 60.000, 1.000, 6.000, 1),
+(70, 11, 27, 'Ariel Complete', 1.000, 'kg', 'DET-AR-1KG', 180.00, 155.00, 150.000, 1.000, 15.000, 1),
+(71, 11, 27, 'Ariel Complete', 4.000, 'kg', 'DET-AR-4KG', 690.00, 580.00, 50.000, 1.000, 6.000, 1),
+(72, 12, 29, 'Vim Lemon Dishwash Bar', 200.000, 'g', 'DSH-VIM-200G', 30.00, 26.00, 300.000, 1.000, 24.000, 1),
+(73, 12, 29, 'Vim Lemon Dishwash Bar', 3.000, 'pack', 'DSH-VIM-3PK', 90.00, 75.00, 150.000, 1.000, 12.000, 1),
+(74, 12, 29, 'Vim Lemon Liquid Gel', 500.000, 'ml', 'DSH-VIM-500M', 125.00, 105.00, 180.000, 1.000, 15.000, 1),
+(75, 12, 29, 'Vim Lemon Liquid Gel', 2.000, 'l', 'DSH-VIM-2L', 430.00, 360.00, 50.000, 1.000, 6.000, 1),
+(76, 13, 31, 'Lizol Citrus Floor Cleaner', 500.000, 'ml', 'FLR-LZL-500M', 125.00, 105.00, 180.000, 1.000, 15.000, 1),
+(77, 13, 31, 'Lizol Citrus Floor Cleaner', 1.000, 'l', 'FLR-LZL-1L', 235.00, 195.00, 120.000, 1.000, 10.000, 1),
+(78, 13, 31, 'Lizol Citrus Floor Cleaner', 2.000, 'l', 'FLR-LZL-2L', 440.00, 365.00, 50.000, 1.000, 6.000, 1),
+(79, 14, 33, 'Colgate Strong Teeth', 150.000, 'g', 'TP-CG-150G', 85.00, 72.00, 200.000, 1.000, 20.000, 1),
+(80, 14, 33, 'Colgate Strong Teeth', 300.000, 'g', 'TP-CG-300G', 165.00, 138.00, 120.000, 1.000, 15.000, 1),
+(81, 14, 34, 'Sensodyne Fresh Gel', 75.000, 'g', 'TP-SNS-75G', 155.00, 135.00, 120.000, 1.000, 15.000, 1),
+(82, 14, 34, 'Sensodyne Fresh Gel', 150.000, 'g', 'TP-SNS-150G', 290.00, 255.00, 80.000, 1.000, 10.000, 1),
+(83, 15, 36, 'CleanZone Oxo-Degradable Roll', 1.000, 'bag', 'GB-CZ-M30', 75.00, 60.00, 250.000, 1.000, 15.000, 1);
 
--- ---------------------------------------------------------------------------
--- Starter catalog extension: fresh produce, dairy & breakfast, more staples,
--- spices, snacks and personal care. Sample photos are bundled in
--- uploads/products/ (slug-matched) so the shop and the 3D Fresh Mart shelves
--- look real on a fresh install. Prices are SAMPLE prices — replace them.
--- ---------------------------------------------------------------------------
-UPDATE products SET image = 'uploads/products/basmati-rice.jpg'     WHERE slug = 'basmati-rice';
-UPDATE products SET image = 'uploads/products/whole-wheat-atta.jpg' WHERE slug = 'whole-wheat-atta';
-UPDATE products SET image = 'uploads/products/toor-dal.jpg'         WHERE slug = 'toor-dal';
-UPDATE products SET image = 'uploads/products/sunflower-oil.jpg'    WHERE slug = 'sunflower-oil';
-UPDATE products SET image = 'uploads/products/sugar.jpg'            WHERE slug = 'sugar';
-UPDATE products SET image = 'uploads/products/turmeric-powder.jpg'  WHERE slug = 'turmeric-powder';
-UPDATE products SET image = 'uploads/products/detergent-powder.jpg' WHERE slug = 'detergent-powder';
-UPDATE products SET image = 'uploads/products/bathing-soap.jpg'     WHERE slug = 'bath-soap';
-UPDATE products SET image = 'uploads/products/biscuits.jpg'         WHERE slug = 'biscuits-family-pack';
-UPDATE products SET image = 'uploads/products/milk.jpg'             WHERE slug = 'toned-milk-pouch';
-UPDATE products SET image = 'uploads/products/toothpaste.jpg'       WHERE slug = 'toothpaste';
-
-INSERT INTO products (id, category_id, name_en, name_hi, name_mr, slug, sku, description, unit, fulfillment, is_active, image) VALUES
-(17, 17, 'Banana (Robusta)', 'केला (रोबस्टा)', 'केळी (रोबस्टा)', 'banana', 'BCH-FV-01', 'Farm-fresh robusta bananas, sold per kg.', 'kg', 'central', 1, 'uploads/products/banana.jpg'),
-(18, 17, 'Tomato (Hybrid)', 'टमाटर (हाइब्रिड)', 'टोमॅटो (हायब्रिड)', 'tomato', 'BCH-FV-02', 'Firm hybrid tomatoes for curries and salads.', 'kg', 'central', 1, 'uploads/products/tomato.jpg'),
-(19, 17, 'Onion', 'प्याज़', 'कांदा', 'onion', 'BCH-FV-03', 'Daily-use onions, sorted and cleaned.', 'kg', 'central', 1, 'uploads/products/onion.jpg'),
-(20, 17, 'Potato', 'आलू', 'बटाटा', 'potato', 'BCH-FV-04', 'Fresh table potatoes, medium size.', 'kg', 'central', 1, 'uploads/products/potato.jpg'),
-(21, 17, 'Apple (Shimla)', 'सेब (शिमला)', 'सफरचंद (शिमला)', 'apple', 'BCH-FV-05', 'Crisp Shimla apples, graded per kg.', 'kg', 'central', 1, 'uploads/products/apple.jpg'),
-(22, 8, 'Curd (Dahi)', 'दही', 'दही', 'curd', 'BCH-DRY-02', 'Thick set curd pack, chilled.', 'g', 'central', 1, 'uploads/products/curd.jpg'),
-(23, 8, 'Butter', 'मक्खन', 'लोणी', 'butter', 'BCH-DRY-03', 'Creamy salted butter block.', 'g', 'central', 1, 'uploads/products/butter.jpg'),
-(24, 8, 'Paneer (Cottage Cheese)', 'पनीर', 'पनीर', 'paneer', 'BCH-DRY-04', 'Soft fresh paneer block.', 'g', 'central', 1, 'uploads/products/paneer.jpg'),
-(25, 8, 'Table Eggs', 'अंडे', 'अंडी', 'eggs', 'BCH-DRY-05', 'Farm eggs, tray of 6.', 'pc', 'central', 1, 'uploads/products/eggs.jpg'),
-(26, 8, 'Milk Bread', 'दूध ब्रेड', 'दुध ब्रेड', 'bread', 'BCH-DRY-06', 'Soft milk bread loaf.', 'pack', 'central', 1, 'uploads/products/bread.jpg'),
-(27, 5, 'Pure Cow Ghee', 'शुद्ध गाय का घी', 'शुद्ध गायीचे तूप', 'ghee', 'BCH-OIL-02', 'Granular pure cow ghee, jar.', 'l', 'central', 1, 'uploads/products/ghee.jpg'),
-(28, 5, 'Coconut Oil', 'नारियल तेल', 'खोबरेल तेल', 'coconut-oil', 'BCH-OIL-03', 'Edible coconut oil for cooking.', 'ml', 'central', 1, 'uploads/products/coconut-oil.jpg'),
-(29, 4, 'Moong Dal', 'मूंग दाल', 'मूग डाळ', 'moong-dal', 'BCH-DAL-02', 'Unpolished yellow moong dal.', 'kg', 'central', 1, 'uploads/products/moong-dal.jpg'),
-(30, 7, 'Red Chilli Powder', 'लाल मिर्च पाउडर', 'लाल तिखट', 'red-chilli-powder', 'BCH-SPICE-02', 'Spicy red chilli powder from sun-dried chillies.', 'g', 'central', 1, 'uploads/products/red-chilli-powder.jpg'),
-(31, 7, 'Garam Masala', 'गरम मसाला', 'गरम मसाला', 'garam-masala', 'BCH-SPICE-03', 'Warming all-purpose garam masala blend.', 'g', 'central', 1, 'uploads/products/garam-masala.jpg'),
-(32, 7, 'Iodized Salt', 'आयोडीन युक्त नमक', 'आयोडायझड मीठ', 'salt', 'BCH-SPICE-04', 'Free-flowing iodized salt.', 'kg', 'central', 1, 'uploads/products/salt.jpg'),
-(33, 9, 'Instant Noodles', 'इंस्टेंट नूडल्स', 'झटपट नूडल्स', 'instant-noodles', 'BCH-SNK-01', 'Masala instant noodles, single pack.', 'g', 'central', 1, 'uploads/products/instant-noodles.jpg'),
-(34, 9, 'Potato Chips', 'पोटैटो चिप्स', 'बटाटा चिप्स', 'potato-chips', 'BCH-SNK-02', 'Crispy salted potato chips pouch.', 'g', 'central', 1, 'uploads/products/potato-chips.jpg'),
-(35, 9, 'Leaf Tea', 'चाय पत्ती', 'चहा पाने', 'tea-leaves', 'BCH-SNK-03', 'Strong CTC tea leaves.', 'g', 'central', 1, 'uploads/products/tea-leaves.jpg'),
-(36, 9, 'Instant Coffee', 'इंस्टेंट कॉफ़ी', 'इन्स्टंट कॉफी', 'coffee', 'BCH-SNK-04', 'Classic instant coffee granules.', 'g', 'central', 1, 'uploads/products/coffee.jpg'),
-(37, 9, 'Chocolate Bar', 'चॉकलेट बार', 'चॉकलेट बार', 'chocolate', 'BCH-SNK-05', 'Milk chocolate bar, family size.', 'g', 'central', 1, 'uploads/products/chocolate.jpg'),
-(38, 15, 'Shampoo', 'शैम्पू', 'शॅम्पू', 'shampoo', 'BCH-PC-01', 'Daily-care shampoo bottle.', 'ml', 'central', 1, 'uploads/products/shampoo.jpg'),
-(39, 12, 'Dishwash Liquid Gel', 'डिशवॉश लिक्विड जेल', 'भांडी धुण्याचा जेल', 'dishwash-liquid', 'BCH-DISH-02', 'Lemon dishwash liquid gel, bottle.', 'ml', 'central', 1, 'uploads/products/dishwash-liquid.jpg');
-
-INSERT INTO product_variants (id, product_id, brand_id, pack_size, unit, sku, reference_price, selling_price, stock_qty, min_qty, max_qty, is_active) VALUES
-(30, 17, NULL, 1, 'kg', 'BCH-FV-01-LCL-1', 62.00, 54.00, 200, 1, 10, 1),
-(31, 18, NULL, 1, 'kg', 'BCH-FV-02-LCL-1', 48.00, 42.00, 200, 1, 10, 1),
-(32, 19, NULL, 1, 'kg', 'BCH-FV-03-LCL-1', 38.00, 34.00, 300, 1, 10, 1),
-(33, 20, NULL, 1, 'kg', 'BCH-FV-04-LCL-1', 36.00, 31.00, 300, 1, 10, 1),
-(34, 21, NULL, 1, 'kg', 'BCH-FV-05-LCL-1', 220.00, 198.00, 100, 1, 5, 1),
-(35, 22, 14, 400, 'g', 'BCH-DRY-02-AM-400', 35.00, 30.00, 150, 1, 12, 1),
-(36, 23, 14, 500, 'g', 'BCH-DRY-03-AM-500', 295.00, 268.00, 120, 1, 6, 1),
-(37, 24, 14, 200, 'g', 'BCH-DRY-04-AM-200', 92.00, 82.00, 100, 1, 10, 1),
-(38, 25, NULL, 6, 'pc', 'BCH-DRY-05-LCL-6', 48.00, 42.00, 200, 1, 10, 1),
-(39, 26, NULL, 1, 'pack', 'BCH-DRY-06-BR-1', 45.00, 40.00, 100, 1, 6, 1),
-(40, 27, 14, 1, 'l', 'BCH-OIL-02-AM-1', 640.00, 598.00, 80, 1, 5, 1),
-(41, 28, NULL, 500, 'ml', 'BCH-OIL-03-PC-500', 175.00, 158.00, 120, 1, 10, 1),
-(42, 29, 5, 1, 'kg', 'BCH-DAL-02-TT-1', 165.00, 148.00, 250, 1, 10, 1),
-(43, 30, 15, 100, 'g', 'BCH-SPICE-02-MDH-100', 42.00, 37.00, 300, 1, 20, 1),
-(44, 31, 15, 100, 'g', 'BCH-SPICE-03-MDH-100', 78.00, 69.00, 250, 1, 20, 1),
-(45, 32, 5, 1, 'kg', 'BCH-SPICE-04-TT-1', 30.00, 26.50, 400, 1, 20, 1),
-(46, 33, NULL, 70, 'g', 'BCH-SNK-01-MS-70', 16.00, 14.00, 400, 1, 24, 1),
-(47, 34, NULL, 52, 'g', 'BCH-SNK-02-LT-52', 20.00, 17.50, 300, 1, 24, 1),
-(48, 35, 5, 500, 'g', 'BCH-SNK-03-TT-500', 265.00, 245.00, 150, 1, 10, 1),
-(49, 36, 5, 200, 'g', 'BCH-SNK-04-TT-200', 330.00, 299.00, 100, 1, 10, 1),
-(50, 37, NULL, 120, 'g', 'BCH-SNK-05-FM-120', 60.00, 54.00, 200, 1, 24, 1),
-(51, 38, 8, 340, 'ml', 'BCH-PC-01-DV-340', 399.00, 349.00, 120, 1, 10, 1),
-(52, 39, 10, 500, 'ml', 'BCH-DISH-02-VIM-500', 149.00, 132.00, 200, 1, 12, 1);
-
-INSERT INTO society_prices (variant_id, society_id, selling_price) VALUES
-(1, 1, 54.00), (7, 1, 240.00), (11, 1, 129.00), (13, 1, 41.00), (17, 1, 29.00),
-(1, 2, 55.50), (7, 2, 242.00);
+INSERT INTO `society_prices` (`id`, `variant_id`, `society_id`, `selling_price`) VALUES
+(1, 2, 1, 95.00),
+(2, 4, 1, 480.00),
+(3, 6, 1, 115.00),
+(4, 8, 1, 580.00),
+(5, 9, 1, 68.00),
+(6, 23, 1, 59.00),
+(7, 29, 1, 229.00),
+(8, 42, 1, 130.00),
+(9, 55, 1, 24.00),
+(10, 2, 2, 98.00),
+(11, 6, 2, 118.00),
+(12, 29, 2, 232.00),
+(13, 42, 2, 132.00);
 
 INSERT INTO services (id, category, name_en, name_hi, name_mr, description, base_price, duration_mins, vendor_id, area, cancellation_policy) VALUES
 (1, 'AC & Appliances', 'AC Service & Gas Refill', 'AC सर्विस और गैस रिफिल', 'AC सर्व्हिस व गॅस रिफिल', 'Deep-clean of filters, coil check and gas top-up by certified technician.', 599.00, 90, 7, 'Pune', 'Free cancellation up to 6 hours before the slot.'),

@@ -7,7 +7,7 @@ namespace App\Core;
 final class Mailer
 {
     /**
-     * Best-effort email sender. Some hosts restrict PHP mail(),
+     * Best-effort email sender. InfinityFree and most free hosts restrict mail(),
      * so in-app notifications (notifications table) are always the primary channel.
      * Configure app.mail.enabled = true together with a working mail host.
      */

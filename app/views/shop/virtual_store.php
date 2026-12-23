@@ -218,15 +218,26 @@ $features = [
   .v3d-btn[disabled] { opacity: .45; cursor: not-allowed; }
   @media (prefers-reduced-motion: reduce) { .v3d-spinner, #v3d-cart-count.v3d-pop, #v3d-checkout-cta { animation: none; } .v3d-hint, .v3d-toast { transition: none; } }
   /* narrow screens: compact topbar, push side panels below the wrapped rows */
+  body:has(.v3d-shell) > header,
+  body:has(.v3d-shell) > .b-footer,
+  body:has(.v3d-shell) > .b-bottomnav,
+  body:has(.v3d-shell) #mobileNav { display: none !important; }
+  body:has(.v3d-shell) { overflow: hidden; }
   @media (max-width: 560px) {
     .v3d-chipbtn, .v3d-iconbtn, .v3d-cartbtn { height: 38px; font-size: 12.5px; padding: 0 11px; }
     .v3d-iconbtn { width: 38px; }
     #v3d-cart-total { display: none; }
     #v3d-title, .v3d-title strong { font-size: 12px; }
     .v3d-title span { max-width: 30vw; }
-    #v3d-section-wrap { top: 118px; }
-    #v3d-search-wrap { top: 118px; }
-    #v3d-cats { top: 168px; }
+    #v3d-section-wrap { top: 108px; }
+    #v3d-section-wrap #v3d-minimap-box { width: 112px; padding: 4px; }
+    #v3d-section-wrap #v3d-minimap { width: 104px; height: 86px; }
+    #v3d-search-wrap { top: 108px; width: min(58vw, 240px); }
+    #v3d-cats { top: 158px; left: 8px; right: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: none; }
+    #v3d-cats::-webkit-scrollbar { display: none; }
+    #v3d-cats .v3d-cat { flex: 0 0 auto; }
+    #v3d-tour-bar { top: 210px; left: 8px; transform: none; max-width: calc(100% - 16px); font-size: 11px; }
+    #v3d-tour-bar button { height: 32px; padding: 0 10px; }
     #v3d-settings { top: 118px; }
     #v3d-tour-bar { top: 118px; }
     .v3d-hint { bottom: 150px; font-size: 11px; }

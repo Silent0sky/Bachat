@@ -61,7 +61,7 @@ release tags of the delivered ZIP.
   redirect on resubmit (used by both the 2D form and the 3D modal).
 - Locally bundled vendor libraries: Bootstrap 5.3.3 CSS+JS, lucide icons,
   Chart.js 4.4.3 (no CDN dependency for core UI).
-- Docs: `README.md` (full guide), `INSTALL-INFINITYFREE.md`, `SECURITY.md`,
+- Docs: `README.md` (full guide), `SECURITY.md`,
   `TESTING.md`, `CHANGELOG.md`, `.gitignore`, real screenshots under
   `docs/screenshots/`.
 

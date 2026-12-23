@@ -63,7 +63,7 @@ Everything runs on one codebase with zero build tooling — upload it and it wor
 | Roles | Super Admin, Society Admin, Resident, Vendor, Delivery Staff |
 | Catalog | Category → Product → Brand/Variant → Pack size. 3 languages for names |
 | Shopping | Search, filters, favourites, saved lists, reminders, cart, coupons, checkout with explicit confirmation |
-| **3D supermarket** | First-person walkthrough of Bachat Fresh Mart: entrance with auto sliding doors, welcome signage, gondola aisles stocked from the **real database**, fruit & vegetable crates, fridge wall, checkout counters with **live billing screen**, trolley parking, minimap, search, category shortcuts, guided tour, quality presets, sound effects, WebGraceful fallback |
+| **3D supermarket** | First-person walkthrough of Bachat Fresh Mart: entrance with automatic sliding doors, welcome signage, gondola aisles stocked from the **real database**, fruit and vegetable crates, fridge wall, checkout counters with a **live billing screen**, trolley parking, minimap, search, category shortcuts, guided tour, quality presets, sound effects and a normal-shop fallback |
 | **3D trolley** | Metal trolley with wheels follows you; products you add (server-confirmed) land inside it; quantity badge + capacity meter; syncs with the 2D cart |
 | **3D checkout** | Stand at the checkout counter → order summary (items, subtotal, coupon discount, total) → confirm → **real order** through the existing PHP order system (duplicate-submit guarded) |
 | **Family shared shopping** | Create family groups, invite by private link, roles (owner / shopping / viewer), **one live shared cart** for everyone, activity history, ~6 s polling sync, shared-cart checkout |
@@ -78,6 +78,25 @@ Everything runs on one codebase with zero build tooling — upload it and it wor
 | Reports | Chart.js dashboards, CSV export — society-scoped |
 | Security | bcrypt, PDO prepared statements, CSRF everywhere, society isolation, rate-limited login, safe uploads, audit logs |
 | i18n | English, हिन्दी, मराठी — including all 3D + family screens |
+
+### Project objective
+
+The project objective is to make society grocery shopping organised, economical and reliable:
+
+- give each role a separate login and a correctly scoped dashboard;
+- simplify catalogue browsing, cart management and checkout;
+- provide an immersive 3D shopping experience that uses the real product catalogue;
+- let approved family members shop together in one shared cart;
+- combine society demand for bulk campaigns and vendor quotations;
+- record payments and deliveries transparently;
+- protect resident, society and financial data through authentication and audit controls.
+
+### Problem addressed
+
+Traditional society buying depends on paper lists, separate family orders, phone calls and
+unrecorded cash transactions. Most families pay retail prices even when neighbours need the
+same items. Bachat combines demand, supplier procurement and family shopping in one system,
+so that one society can coordinate quantities, compare quotations and distribute purchases.
 
 ## 3. Technology stack
 
@@ -178,6 +197,22 @@ Real screenshots captured from the running application are in [`docs/screenshots
 | 20 | `20-admin-features.png` | Admin Feature Management |
 | 21 | `21-super-admin-dashboard.png` | Super Admin dashboard |
 | 22 | `22-reports.png` | Reports |
+
+### 3D Fresh Mart preview
+
+<p align="center">
+  <img src="docs/screenshots/09-3d-full-store.png" alt="Bachat Fresh Mart 3D supermarket" width="850">
+</p>
+
+### Real application previews
+
+| Homepage | Resident dashboard |
+|---|---|
+| <img src="docs/screenshots/01-homepage.png" alt="Bachat homepage" width="420"> | <img src="docs/screenshots/03-resident-dashboard.png" alt="Resident dashboard" width="420"> |
+
+| Login | Product catalogue |
+|---|---|
+| <img src="docs/screenshots/02-login.png" alt="Bachat login" width="420"> | <img src="docs/screenshots/04-product-catalog.png" alt="Product catalogue" width="420"> |
 
 Regenerate any of them with the procedure in [TESTING.md](TESTING.md#screenshot-regeneration).
 

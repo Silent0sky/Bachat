@@ -4,6 +4,11 @@
  * Vars: $stats, $recentOrders, $campaigns, $notices, $bookings.
  */
 $user = $user ?? auth_user();
+$stats = $stats ?? ['orders' => 0, 'delivered' => 0, 'saved' => 0, 'bookings' => 0];
+$campaigns = $campaigns ?? [];
+$recentOrders = $recentOrders ?? [];
+$notices = $notices ?? [];
+$bookings = $bookings ?? [];
 ?>
 <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-4">
   <div>
@@ -18,32 +23,40 @@ $user = $user ?? auth_user();
 <!-- Stats -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3">
-    <div class="b-card stat-card fade-up">
-      <div class="stat-value count-up" data-count="<?= (int) $stats['orders'] ?>">0</div>
-      <div class="stat-label"><?= e(t('dash.total_orders')) ?></div>
-      <span class="stat-icon bg-brand-soft"><i data-lucide="package" class="text-brand"></i></span>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/orders') ?>">
+      <div class="b-card stat-card fade-up h-100">
+        <div class="stat-value count-up" data-count="<?= (int) $stats['orders'] ?>">0</div>
+        <div class="stat-label"><?= e(t('dash.total_orders')) ?></div>
+        <span class="stat-icon icon-brand"><i data-lucide="package"></i></span>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="b-card stat-card fade-up d1">
-      <div class="stat-value count-up" data-count="<?= (int) $stats['delivered'] ?>">0</div>
-      <div class="stat-label"><?= e(t('dash.delivered')) ?></div>
-      <span class="stat-icon bg-brand-soft"><i data-lucide="check-circle-2" class="text-brand"></i></span>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/orders') ?>">
+      <div class="b-card stat-card fade-up d1 h-100">
+        <div class="stat-value count-up" data-count="<?= (int) $stats['delivered'] ?>">0</div>
+        <div class="stat-label"><?= e(t('dash.delivered')) ?></div>
+        <span class="stat-icon icon-emerald"><i data-lucide="check-circle-2"></i></span>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="b-card stat-card fade-up d2">
-      <div class="stat-value"><?= e(money($stats['saved'])) ?></div>
-      <div class="stat-label"><?= e(t('dash.total_saved')) ?></div>
-      <span class="stat-icon" style="background:#FDF3DC;"><i data-lucide="piggy-bank" style="color:#8A6410;"></i></span>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/orders') ?>">
+      <div class="b-card stat-card fade-up d2 h-100">
+        <div class="stat-value"><?= e(money($stats['saved'])) ?></div>
+        <div class="stat-label"><?= e(t('dash.total_saved')) ?></div>
+        <span class="stat-icon icon-amber"><i data-lucide="piggy-bank"></i></span>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-lg-3">
-    <div class="b-card stat-card fade-up d3">
-      <div class="stat-value count-up" data-count="<?= (int) $stats['bookings'] ?>">0</div>
-      <div class="stat-label"><?= e(t('dash.active_bookings')) ?></div>
-      <span class="stat-icon bg-brand-soft"><i data-lucide="calendar-check" class="text-brand"></i></span>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/bookings') ?>">
+      <div class="b-card stat-card fade-up d3 h-100">
+        <div class="stat-value count-up" data-count="<?= (int) $stats['bookings'] ?>">0</div>
+        <div class="stat-label"><?= e(t('dash.active_bookings')) ?></div>
+        <span class="stat-icon icon-sky"><i data-lucide="calendar-check"></i></span>
+      </div>
+    </a>
   </div>
 </div>
 
@@ -159,7 +172,7 @@ $user = $user ?? auth_user();
           <span class="fw-semibold"><?= e($n['title']) ?></span>
           <?php if ((int) $n['is_pinned'] === 1): ?><span class="b-badge-amber"><?= e(t('notices.pinned')) ?></span><?php endif; ?>
         </div>
-        <p class="small text-muted mb-0" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+        <p class="small text-muted mb-0" style="display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
           <?= e(mb_substr(strip_tags((string) $n['body']), 0, 160)) ?>…
         </p>
       </div>

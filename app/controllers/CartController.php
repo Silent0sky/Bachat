@@ -67,7 +67,7 @@ final class CartController extends Controller
     private function cartItems(int $cartId, int $sid): array
     {
         return Database::fetchAll(
-            'SELECT ci.id AS cart_item_id, ci.variant_id, ci.qty,
+            'SELECT ci.id AS cart_item_id, ci.variant_id, v.id AS variant_id, v.id, ci.qty,
                     v.pack_size, v.unit, v.sku, v.stock_qty, v.min_qty, v.max_qty,
                     v.is_active AS variant_active, v.reference_price,
                     p.id AS product_id, p.name_en, p.name_hi, p.name_mr, p.image,
@@ -600,7 +600,7 @@ final class CartController extends Controller
                      VALUES (?,?,?,?,?,?,?,?,?)',
                     [
                         $orderId,
-                        (int) $v['id'],
+                        (int) ($v['variant_id'] ?? $v['id'] ?? 0),
                         product_name($v),
                         $v['brand_name'] ?? null,
                         $v['pack_size'],

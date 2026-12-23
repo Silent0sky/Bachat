@@ -6,7 +6,7 @@ Options -Indexes
 
 # ---------- Protect non-public files ----------
 RewriteEngine On
-RewriteBase /bachat/
+# RewriteBase / (Commented out to support running in subfolder like /Bachat-php/ or root)
 
 # Block direct access to application internals
 RewriteRule ^app/ - [F,L]

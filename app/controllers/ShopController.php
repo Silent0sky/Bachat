@@ -186,12 +186,13 @@ final class ShopController extends Controller
 
         $variants = Database::fetchAll(
             'SELECT v.*, b.name AS brand_name,
+                    COALESCE(NULLIF(v.variant_name, ""), b.name, "Standard") AS variant_label,
                     COALESCE(sp.selling_price, v.selling_price) AS price
              FROM product_variants v
              LEFT JOIN brands b ON b.id = v.brand_id
              LEFT JOIN society_prices sp ON sp.variant_id = v.id AND sp.society_id = ?
              WHERE v.product_id = ? AND v.is_active = 1
-             ORDER BY v.selling_price ASC, v.id ASC',
+             ORDER BY v.id ASC',
             [$sid, $pid]
         );
 
@@ -578,133 +579,5 @@ final class ShopController extends Controller
         Database::run('DELETE FROM reminders WHERE id = ? AND user_id = ?', [(int) $id, Auth::id()]);
         flash('success', t('shop.reminder_deleted'));
         $this->redirect('/reminders');
-    }
-
-    /* ==================================================================
-     *  Bachat Fresh Mart — 3D virtual store (Three.js)
-     *  GET /shop/3d       → page (assets/js/virtual-store*.js)
-     *  GET /shop/3d/data  → society-scoped JSON catalog for the 3D scene.
-     *  Read-only: browsing never creates orders, payments or stock holds.
-     * ================================================================== */
-    public function virtualStore(): void
-    {
-        $this->requireRole(['resident']);
-        $this->requireMembership();
-        $this->view('shop/virtual_store', [
-            'pageTitle' => t('v3d.page_title'),
-            'active'    => 'shop',
-            'society'   => current_society(),
-        ]);
-    }
-
-    public function virtualStoreData(): void
-    {
-        $this->requireRole(['resident']);
-        $this->requireMembership();
-        if (!$this->wantsJson()) {
-            $this->redirect('/shop/3d');
-        }
-        $sid  = (int) Auth::societyId();
-        $lang = lang();
-
-        /*
-         * The 3D engine lays out the floor from this category list: a category
-         * named like "Fruits & Vegetables" becomes the produce tables, one
-         * named like "Dairy…" becomes the fridge wall, and the following six
-         * become the gondola aisles (the engine takes the first 8). Categories
-         * are therefore returned in a fixed floor order with English names
-         * (engine matching is name-based); product names stay localized.
-         */
-        $rows = Database::fetchAll(
-            "SELECT DISTINCT c.id, c.name_en
-             FROM categories c
-             JOIN products p ON p.category_id = c.id AND p.is_active = 1
-             JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
-             WHERE c.is_active = 1
-             ORDER BY CASE c.id WHEN 17 THEN 1 WHEN 8 THEN 2 WHEN 2 THEN 3 WHEN 3 THEN 4
-                                WHEN 4 THEN 5 WHEN 5 THEN 6 WHEN 6 THEN 7 WHEN 7 THEN 8
-                                ELSE 9 END, c.sort_order, c.id
-             LIMIT 10"
-        );
-        $categories = [];
-        foreach ($rows as $c) {
-            $categories[] = ['id' => (int) $c['id'], 'name' => (string) $c['name_en']];
-        }
-
-        $rows = Database::fetchAll(
-            'SELECT p.id, p.category_id, p.name_en, p.name_hi, p.name_mr, p.image, p.sku,
-                    v.id AS variant_id, v.pack_size, v.unit AS variant_unit, v.sku AS variant_sku,
-                    COALESCE(sp.selling_price, v.selling_price) AS price,
-                    v.reference_price AS mrp, v.stock_qty, v.max_qty
-             FROM products p
-             JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
-             LEFT JOIN society_prices sp ON sp.variant_id = v.id AND sp.society_id = ?
-             WHERE p.is_active = 1
-             ORDER BY p.category_id, p.id, v.id
-             LIMIT 200',
-            [$sid]
-        );
-
-        $products = [];
-        foreach ($rows as $r) {
-            $stock = max(0, (int) ceil((float) $r['stock_qty']));
-            $products[] = [
-                'id'         => (int) $r['id'],
-                'variantId'  => (int) $r['variant_id'],
-                'categoryId' => (int) ($r['category_id'] ?? 0),
-                'name'       => (string) (($r['name_' . $lang] ?? '') ?: $r['name_en']),
-                'sku'        => (string) ($r['variant_sku'] ?: ($r['sku'] ?? '')),
-                'packSize'   => pack_label($r['pack_size'], $r['variant_unit']),
-                'price'      => round((float) $r['price'], 2),
-                'mrp'        => round((float) $r['mrp'], 2),
-                'imageUrl'   => upload_url($r['image']),
-                'stock'      => $stock,
-                'maxQty'     => $r['max_qty'] !== null ? max(1, (int) $r['max_qty']) : 10,
-            ];
-        }
-
-        /* live cart — same price truth as CartController (society overrides). */
-        $cartItems = [];
-        $cartCount = 0;
-        $cart = Database::fetch(
-            'SELECT id FROM carts WHERE user_id = ? AND society_id = ? LIMIT 1',
-            [Auth::id(), $sid]
-        );
-        if ($cart) {
-            $rows = Database::fetchAll(
-                "SELECT ci.variant_id, ci.qty,
-                        p.name_en, p.name_hi, p.name_mr, p.image,
-                        v.pack_size, v.unit,
-                        COALESCE(sp.selling_price, v.selling_price) AS unit_price
-                 FROM cart_items ci
-                 JOIN product_variants v ON v.id = ci.variant_id
-                 JOIN products p ON p.id = v.product_id
-                 LEFT JOIN society_prices sp ON sp.variant_id = v.id AND sp.society_id = ?
-                 WHERE ci.cart_id = ?
-                 ORDER BY ci.id ASC",
-                [$sid, (int) $cart['id']]
-            );
-            $sum = 0.0;
-            foreach ($rows as $r) {
-                $qty = (float) $r['qty'];
-                $sum += $qty;
-                $cartItems[] = [
-                    'variantId' => (int) $r['variant_id'],
-                    'qty'       => $qty,
-                    'name'      => (string) (($r['name_' . $lang] ?? '') ?: $r['name_en']),
-                    'packSize'  => pack_label($r['pack_size'], $r['unit']),
-                    'price'     => round((float) $r['unit_price'], 2),
-                    'imageUrl'  => upload_url($r['image']),
-                ];
-            }
-            $cartCount = max(0, (int) ceil($sum));
-        }
-
-        $this->json([
-            'society'    => ['name' => (string) (current_society()['name'] ?? '')],
-            'categories' => $categories,
-            'products'   => $products,
-            'cart'       => ['count' => $cartCount, 'items' => $cartItems],
-        ]);
     }
 }

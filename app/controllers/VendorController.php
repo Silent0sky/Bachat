@@ -9,6 +9,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Upload;
+use App\Services\BulkGroceryService;
 use App\Services\Notify;
 use RuntimeException;
 
@@ -377,6 +378,62 @@ final class VendorController extends Controller
 
         Audit::log('vendor.variant.create', 'product', $pid, ['sku' => $this->post('sku'), 'vendor_id' => $uid]);
         flash('success', t('vendor.variant_saved'));
+        $this->redirect('/vendor/products');
+    }
+
+    public function catalogTemplate(): void
+    {
+        BulkGroceryService::downloadSampleTemplate();
+    }
+
+    public function bulkUploadGroceries(): void
+    {
+        $this->requireRole(['vendor']);
+        $uid = (int) Auth::id();
+
+        if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
+            flash('error', 'Please select a valid CSV file to upload.');
+            $this->redirect('/vendor/products');
+        }
+
+        $file = (string) $_FILES['csv_file']['tmp_name'];
+        $stats = BulkGroceryService::processUpload($file, null, true, $uid);
+
+        if ($stats['total_rows'] > 0 && empty($stats['errors'])) {
+            flash('success', "Bulk grocery upload completed! Added {$stats['products_created']} products, created {$stats['variants_created']} pack sizes.");
+        } elseif ($stats['total_rows'] > 0) {
+            flash('info', "Processed: {$stats['products_created']} created, {$stats['variants_created']} pack sizes. " . count($stats['errors']) . " row(s) had errors.");
+        } else {
+            flash('error', 'No grocery rows could be processed. Please check the CSV column format.');
+        }
+
+        $this->redirect('/vendor/products');
+    }
+
+    public function bulkUploadImages(): void
+    {
+        $this->requireRole(['vendor']);
+        $uid = (int) Auth::id();
+
+        if (!isset($_FILES['images']) || !is_array($_FILES['images']['name']) || count(array_filter($_FILES['images']['name'])) === 0) {
+            flash('error', 'Please select image files to upload.');
+            $this->redirect('/vendor/products');
+        }
+
+        $stats = BulkGroceryService::processBulkImages($_FILES['images'], $uid);
+
+        if ($stats['matched'] > 0 && empty($stats['errors'])) {
+            flash('success', "Bulk image upload completed! Updated images for {$stats['matched']} product(s).");
+        } elseif ($stats['matched'] > 0) {
+            flash('info', "Matched {$stats['matched']} image(s), skipped {$stats['skipped']}. " . count($stats['errors']) . " error(s).");
+        } else {
+            $msg = 'No images could be matched to your products. Name files by product name, slug, or ID.';
+            if (!empty($stats['errors'])) {
+                $msg .= ' First error: ' . $stats['errors'][0];
+            }
+            flash('error', $msg);
+        }
+
         $this->redirect('/vendor/products');
     }
 

@@ -3,6 +3,8 @@
  * Society admin — bulk campaigns list + create form.
  * Vars: $campaigns, $variantOptions
  */
+$campaigns = $campaigns ?? [];
+$variantOptions = $variantOptions ?? [];
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 mb-3 gap-2">
   <div>
@@ -122,16 +124,16 @@
 <div class="empty-state b-card my-4"><i data-lucide="megaphone"></i><p class="mt-2"><?= e(t('proc.no_campaigns')) ?></p></div>
 <?php else: ?>
 <div class="table-responsive b-table">
-  <table class="table align-middle mb-0">
+  <table class="table align-middle mb-0" style="min-width: 820px;">
     <thead>
       <tr>
-        <th><?= e(t('proc.campaign_title')) ?></th>
-        <th><?= e(t('common.status')) ?></th>
-        <th><?= e(t('proc.progress')) ?></th>
-        <th><?= e(t('common.deadline')) ?></th>
-        <th><?= e(t('proc.interested')) ?></th>
-        <th><?= e(t('proc.quotations')) ?></th>
-        <th></th>
+        <th style="min-width: 240px;"><?= e(t('proc.campaign_title')) ?></th>
+        <th style="white-space: nowrap; min-width: 100px;"><?= e(t('common.status')) ?></th>
+        <th style="min-width: 150px;"><?= e(t('proc.progress')) ?></th>
+        <th style="white-space: nowrap; min-width: 140px;"><?= e(t('common.deadline')) ?></th>
+        <th style="white-space: nowrap; text-align: center; min-width: 90px;"><?= e(t('proc.interested')) ?></th>
+        <th style="white-space: nowrap; text-align: center; min-width: 90px;"><?= e(t('proc.quotations')) ?></th>
+        <th style="white-space: nowrap; min-width: 100px;"></th>
       </tr>
     </thead>
     <tbody>
@@ -140,19 +142,19 @@
         $pct = $target > 0 ? min(100, round(((float) $c['agg_qty'] / $target) * 100)) : 0;
     ?>
       <tr>
-        <td>
-          <a class="fw-semibold text-decoration-none text-reset" href="<?= url('/admin/campaigns/' . $c['id']) ?>"><?= e($c['title']) ?></a>
-          <span class="small text-muted d-block"><?= e(t('campaigns.type_' . $c['type'])) ?></span>
+        <td style="min-width: 240px;">
+          <a class="fw-semibold text-decoration-none text-reset d-block" href="<?= url('/admin/campaigns/' . $c['id']) ?>"><?= e($c['title']) ?></a>
+          <span class="small text-muted d-block mt-1"><?= e(t('campaigns.type_' . $c['type'])) ?></span>
         </td>
-        <td><span class="<?= status_badge($c['status']) ?>"><?= e(ucfirst($c['status'])) ?></span></td>
-        <td style="min-width:140px;">
+        <td style="white-space: nowrap;"><span class="<?= status_badge($c['status']) ?>"><?= e(ucfirst($c['status'])) ?></span></td>
+        <td style="min-width: 150px;">
           <div class="b-progress progress-thin"><div class="b-progress-bar" style="width:<?= $pct ?>%"></div></div>
-          <span class="small text-muted"><?= e(qty($c['agg_qty'])) ?>/<?= e(qty($c['target_qty'])) ?></span>
+          <span class="small text-muted d-block mt-1"><?= e(qty($c['agg_qty'])) ?> / <?= e(qty($c['target_qty'])) ?></span>
         </td>
-        <td class="small"><?= e(human_dt($c['deadline'])) ?></td>
-        <td><?= (int) $c['interested_count'] ?></td>
-        <td><?= (int) $c['quotation_count'] ?></td>
-        <td class="text-end">
+        <td class="small" style="white-space: nowrap;"><?= e(human_dt($c['deadline'])) ?></td>
+        <td style="text-align: center; font-weight: 600;"><?= (int) $c['interested_count'] ?></td>
+        <td style="text-align: center; font-weight: 600;"><?= (int) $c['quotation_count'] ?></td>
+        <td class="text-end" style="white-space: nowrap;">
           <a class="btn btn-sm btn-outline-brand b-btn-pill" href="<?= url('/admin/campaigns/' . $c['id']) ?>"><?= e(t('proc.manage')) ?></a>
         </td>
       </tr>

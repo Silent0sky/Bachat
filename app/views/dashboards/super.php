@@ -1,5 +1,10 @@
 <?php
 /** Super admin dashboard. Vars: $kpis, $rev14, $ordersBySociety, $topProducts, $latestOrders */
+$kpis = $kpis ?? ['societies' => 0, 'users' => 0, 'orders_30d' => 0, 'revenue_30d' => 0, 'pay_pending' => 0, 'vendors_pending' => 0, 'tickets_open' => 0];
+$rev14 = $rev14 ?? [];
+$ordersBySociety = $ordersBySociety ?? [];
+$topProducts = $topProducts ?? [];
+$latestOrders = $latestOrders ?? [];
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
@@ -9,64 +14,72 @@
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-soft b-btn-pill" href="<?= url('/super/reports') ?>"><i data-lucide="bar-chart-3" class="me-1"></i> Reports</a>
     <a class="btn btn-brand b-btn-pill" href="<?= url('/super/payments?status=submitted') ?>">
-      <i data-lucide="badge-indian-rupee" class="me-1"></i> Verify payments (<?= (int) $kpis['pay_pending'] ?>)
+      <i data-lucide="badge-indian-rupee" class="me-1"></i> Verify payments (<?= (int) ($kpis['pay_pending'] ?? 0) ?>)
     </a>
   </div>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl">
-    <div class="b-card stat-card h-100 fade-up">
-      <div class="stat-label">Active societies</div>
-      <div class="stat-value"><?= (int) $kpis['societies'] ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="building-2" class="text-brand"></i></div>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/societies') ?>">
+      <div class="b-card stat-card h-100 fade-up">
+        <div class="stat-label">Active societies</div>
+        <div class="stat-value"><?= (int) $kpis['societies'] ?></div>
+        <div class="stat-icon icon-brand"><i data-lucide="building-2"></i></div>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-md-4 col-xl">
-    <div class="b-card stat-card h-100 fade-up d1">
-      <div class="stat-label">Total users</div>
-      <div class="stat-value"><?= (int) $kpis['users'] ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="users" class="text-brand"></i></div>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/users') ?>">
+      <div class="b-card stat-card h-100 fade-up d1">
+        <div class="stat-label">Total users</div>
+        <div class="stat-value"><?= (int) $kpis['users'] ?></div>
+        <div class="stat-icon icon-sky"><i data-lucide="users"></i></div>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-md-4 col-xl">
-    <div class="b-card stat-card h-100 fade-up d2">
-      <div class="stat-label">Orders (30 days)</div>
-      <div class="stat-value"><?= (int) $kpis['orders_30d'] ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="package" class="text-brand"></i></div>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/reports') ?>">
+      <div class="b-card stat-card h-100 fade-up d2">
+        <div class="stat-label">Orders (30 days)</div>
+        <div class="stat-value"><?= (int) $kpis['orders_30d'] ?></div>
+        <div class="stat-icon icon-emerald"><i data-lucide="package"></i></div>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-md-6 col-xl">
-    <div class="b-card stat-card h-100 fade-up d2">
-      <div class="stat-label">Gross sales (30 days)</div>
-      <div class="stat-value"><?= money($kpis['revenue_30d']) ?></div>
-      <div class="stat-icon bg-brand-soft"><i data-lucide="badge-indian-rupee" class="text-brand"></i></div>
-    </div>
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/reports') ?>">
+      <div class="b-card stat-card h-100 fade-up d2">
+        <div class="stat-label">Gross sales (30 days)</div>
+        <div class="stat-value"><?= money($kpis['revenue_30d']) ?></div>
+        <div class="stat-icon icon-brand"><i data-lucide="badge-indian-rupee"></i></div>
+      </div>
+    </a>
   </div>
   <div class="col-6 col-md-6 col-xl">
-    <a class="text-decoration-none" href="<?= url('/super/payments?status=submitted') ?>">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/payments?status=submitted') ?>">
       <div class="b-card stat-card h-100 fade-up d3">
         <div class="stat-label">Payments to verify</div>
         <div class="stat-value"><?= (int) $kpis['pay_pending'] ?></div>
-        <div class="stat-icon" style="background:#FDF3DC"><i data-lucide="clock-4" style="color:#8A6410"></i></div>
+        <div class="stat-icon icon-amber"><i data-lucide="clock-4"></i></div>
       </div>
     </a>
   </div>
   <div class="col-6 col-md-6 col-xl">
-    <a class="text-decoration-none" href="<?= url('/super/vendors') ?>">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/vendors') ?>">
       <div class="b-card stat-card h-100 fade-up d3">
         <div class="stat-label">Vendor approvals</div>
         <div class="stat-value"><?= (int) $kpis['vendors_pending'] ?></div>
-        <div class="stat-icon" style="background:#FDF3DC"><i data-lucide="store" style="color:#8A6410"></i></div>
+        <div class="stat-icon icon-amber"><i data-lucide="store"></i></div>
       </div>
     </a>
   </div>
   <div class="col-6 col-md-6 col-xl">
-    <a class="text-decoration-none" href="<?= url('/super/tickets') ?>">
+    <a class="text-decoration-none d-block h-100" href="<?= url('/super/tickets') ?>">
       <div class="b-card stat-card h-100 fade-up d4">
         <div class="stat-label">Open tickets</div>
         <div class="stat-value"><?= (int) $kpis['tickets_open'] ?></div>
-        <div class="stat-icon" style="background:#FCE9E8"><i data-lucide="life-buoy" style="color:#A83A36"></i></div>
+        <div class="stat-icon icon-rose"><i data-lucide="life-buoy"></i></div>
       </div>
     </a>
   </div>
@@ -147,31 +160,80 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   if (typeof Chart === 'undefined') return;
-  var G = '#28A66A', F = '#16452F', A = '#F4B942', LG = '#7CC98F', DA = '#E5A72E';
-  var palette = [G, A, LG, F, DA, '#5BB98C', '#C58BD9', '#7FA8E8'];
+  var lime = '#A3E635', emerald = '#10B981', amber = '#F59E0B', sky = '#38BDF8', violet = '#A78BFA', rose = '#FB7185';
+  var palette = [lime, sky, amber, emerald, violet, rose];
+
+  Chart.defaults.color = '#94A3B8';
+  Chart.defaults.font.family = "'Inter', sans-serif";
 
   var rc = document.getElementById('revChart');
   if (rc) {
     new Chart(rc, {
       type: 'line',
-      data: { labels: <?= $revLabels ?>, datasets: [{ label: 'Gross sales', data: <?= $revVals ?>, borderColor: G, backgroundColor: 'rgba(40,166,106,.12)', fill: true, tension: .35, pointRadius: 3, borderWidth: 2 }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      data: {
+        labels: <?= $revLabels ?>,
+        datasets: [{
+          label: 'Gross sales (₹)',
+          data: <?= $revVals ?>,
+          borderColor: lime,
+          backgroundColor: 'rgba(163,230,53,.08)',
+          fill: true,
+          tension: .35,
+          pointRadius: 4,
+          pointBackgroundColor: lime,
+          pointBorderColor: '#0F1218',
+          pointBorderWidth: 2,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#161B26',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1,
+            titleColor: '#fff',
+            bodyColor: lime,
+            padding: 10,
+            cornerRadius: 10
+          }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
     });
   }
   var tc = document.getElementById('topChart');
   if (tc) {
     new Chart(tc, {
       type: 'doughnut',
-      data: { labels: <?= $topL ?>, datasets: [{ data: <?= $topV ?>, backgroundColor: palette, borderWidth: 2, borderColor: '#fff' }] },
-      options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      data: { labels: <?= $topL ?>, datasets: [{ data: <?= $topV ?>, backgroundColor: palette, borderWidth: 2, borderColor: '#121622' }] },
+      options: {
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94A3B8', font: { size: 11 } } }
+        }
+      }
     });
   }
   var sc = document.getElementById('socChart');
   if (sc) {
     new Chart(sc, {
       type: 'bar',
-      data: { labels: <?= $socL ?>, datasets: [{ label: 'Orders', data: <?= $socV ?>, backgroundColor: [G, A, LG, F, DA], borderRadius: 6, maxBarThickness: 42 }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      data: { labels: <?= $socL ?>, datasets: [{ label: 'Orders', data: <?= $socV ?>, backgroundColor: lime, borderRadius: 8, maxBarThickness: 38 }] },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { precision: 0 } }
+        }
+      }
     });
   }
 });

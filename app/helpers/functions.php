@@ -217,3 +217,16 @@ function unit_label(string $unit): string
 {
     return t('unit.' . $unit);
 }
+
+/** Render language switch dropdown */
+function include_lang_switch(string $current): string
+{
+    $langs = ['en' => 'English', 'hi' => 'हिन्दी', 'mr' => 'मराठी'];
+    $out = '<i data-lucide="languages" class="text-muted"></i><select class="form-select form-select-sm b-langsel" onchange="location.href=this.value" aria-label="Language">';
+    foreach ($langs as $code => $label) {
+        $out .= '<option value="' . url('/lang/' . $code) . '"' . ($current === $code ? ' selected' : '') . '>' . e($label) . '</option>';
+    }
+    $out .= '</select>';
+    return $out;
+}
+

@@ -235,26 +235,31 @@ $features = [
   body:has(.v3d-shell) #mobileNav { display: none !important; }
   body:has(.v3d-shell) { overflow: hidden; }
   @media (max-width: 560px) {
-    .v3d-topbar { flex-wrap: nowrap; padding: 8px; }
+    .v3d-shell { font-family: Inter, "Noto Sans Devanagari", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+    .v3d-topbar { flex-wrap: nowrap; padding: 7px 8px; }
+    .v3d-chipbtn, .v3d-iconbtn, .v3d-cartbtn { border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,.14); }
     .v3d-title { display: none; }
     .v3d-actions { gap: 4px; margin-left: auto; }
-    #v3d-overview { display: none; }
-    #v3d-tour-btn { width: 38px; padding: 0; font-size: 0; }
-    #v3d-tour-btn::before { content: "?"; font-size: 15px; }
+    #v3d-overview, #v3d-list { display: none; }
+    #v3d-family-badge { display: none !important; }
+    #v3d-tour-btn { display: none; }
     #v3d-family-btn { width: 38px; padding: 0; justify-content: center; font-size: 0; }
     #v3d-family-btn::before { content: "👥"; font-size: 16px; }
     .v3d-chipbtn, .v3d-iconbtn, .v3d-cartbtn { height: 38px; font-size: 12.5px; padding: 0 11px; }
     .v3d-iconbtn { width: 38px; }
-    #v3d-cart-total { display: none; }
+    #v3d-cart-total, #v3d-section-wrap-inner { display: none !important; }
     #v3d-title, .v3d-title strong { font-size: 12px; }
     .v3d-title span { max-width: 30vw; }
-    #v3d-section-wrap { top: 108px; }
-    #v3d-section-wrap #v3d-minimap-box { width: 112px; padding: 4px; }
-    #v3d-section-wrap #v3d-minimap { width: 104px; height: 86px; }
-    #v3d-search-wrap { top: 108px; width: min(58vw, 240px); }
-    #v3d-cats { top: 158px; left: 8px; right: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: none; }
+    #v3d-section-wrap { top: auto; right: 8px; bottom: 8px; }
+    #v3d-section-wrap #v3d-minimap-box { width: 82px; padding: 3px; border-radius: 9px; }
+    #v3d-section-wrap #v3d-minimap { width: 76px; height: 60px; }
+    #v3d-section-wrap figcaption { display: none; }
+    #v3d-search-wrap { top: 58px; left: 8px; width: min(62vw, 238px); }
+    #v3d-search { height: 38px; border-radius: 11px; font-size: 12.5px; box-shadow: 0 3px 10px rgba(0,0,0,.13); }
+    #v3d-cats { top: 102px; left: 8px; right: 8px; max-width: calc(100% - 16px); flex-wrap: nowrap; overflow-x: auto; padding: 0; scrollbar-width: none; }
     #v3d-cats::-webkit-scrollbar { display: none; }
     #v3d-cats .v3d-cat { flex: 0 0 auto; }
+    #v3d-cats .v3d-cat:nth-child(n+4) { display: none; }
     #v3d-tour-bar { top: 210px; left: 8px; transform: none; max-width: calc(100% - 16px); font-size: 11px; }
     #v3d-tour-bar button { height: 32px; padding: 0 10px; }
     #v3d-settings { top: 118px; }
